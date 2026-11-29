@@ -78,7 +78,7 @@ export async function downloadDeck(deck: DeckSpec): Promise<void> {
   const pptx = new pptxgen();
   pptx.defineLayout({ name: "STUDIO_WIDE", width: 13.333, height: 7.5 });
   pptx.layout = "STUDIO_WIDE";
-  pptx.author = "Agent Studio";
+  pptx.author = "Writedown";
   pptx.title = deck.title;
 
   type Slide = ReturnType<typeof pptx.addSlide>;

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Agent Studio — Build your own student agents",
+  title: "Writedown — Build your own student agents",
   description:
     "Describe an agent in plain language. It builds itself, reads your notes, and creates PPTs and reports.",
 };

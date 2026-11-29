@@ -24,7 +24,7 @@ export default function AgentSidebar({
   return (
     <aside className="flex w-72 shrink-0 flex-col border-r border-zinc-800 bg-zinc-950">
       <div className="border-b border-zinc-800 px-5 py-5">
-        <h1 className="text-base font-semibold text-zinc-100">Agent Studio</h1>
+        <h1 className="text-base font-semibold text-zinc-100">Writedown</h1>
         <p className="mt-1 text-xs text-zinc-500">Describe an agent. It builds itself.</p>
       </div>
 
