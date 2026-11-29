@@ -32,24 +32,26 @@ export default function ArtifactCard({ artifact }: { artifact: Artifact }) {
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-3">
+    <div className="mt-3 rounded-xl border border-[#DFD8FC] bg-[#F6F4FF] px-4 py-3 dark:border-violet-500/30 dark:bg-violet-500/10">
       <div className="flex items-center gap-3">
-        <div className="flex h-9 w-12 shrink-0 items-center justify-center rounded-lg bg-indigo-500/20 text-[10px] font-bold tracking-wide text-indigo-300">
+        <div className="flex h-9 w-12 shrink-0 items-center justify-center rounded-lg bg-[#E6DFFD] text-[10px] font-bold tracking-wide text-[#5B32F0] dark:bg-violet-500/20 dark:text-violet-300">
           {isDeck ? "PPTX" : "DOCX"}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-zinc-100">{title}</p>
-          <p className="text-xs text-zinc-400">{meta}</p>
+          <p className="truncate text-sm font-semibold text-[#0F102B] dark:text-zinc-100">
+            {title}
+          </p>
+          <p className="text-xs text-[#5D6075] dark:text-zinc-400">{meta}</p>
         </div>
         <button
           onClick={() => void handleDownload()}
           disabled={busy}
-          className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+          className="shrink-0 rounded-lg bg-[#6D3DF6] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5A2BE0] disabled:opacity-50"
         >
           {busy ? "Building…" : "Download"}
         </button>
       </div>
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-xs text-red-500 dark:text-red-400">{error}</p>}
     </div>
   );
 }
