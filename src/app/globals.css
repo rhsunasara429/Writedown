@@ -65,6 +65,18 @@ body {
   height: 100%;
 }
 
+/* Offset for sticky header when jumping to anchor links */
+html {
+  scroll-padding-top: 4.5rem; /* matches h-16 (4rem) + a little breathing room */
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   background: var(--paper);
   color: var(--ink);
@@ -168,4 +180,118 @@ body {
 
 .animate-blink {
   animation: blink 1.2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Landing (marketing) — scoped dark tokens, independent of the app theme.
+   -------------------------------------------------------------------------- */
+
+.landing {
+  --night: #07080d;
+  --night-soft: #0f1118;
+  --night-line: #242733;
+  --night-muted: #a2a5b4;
+  --accent-lime: #d7f75b;
+  --accent-indigo: #7c6dff;
+  --accent-coral: #ff7a59;
+  --soft-white: #f4f5f9;
+  background: var(--night);
+  color: var(--soft-white);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-night: var(--night);
+  --color-night-soft: var(--night-soft);
+  --color-night-line: var(--night-line);
+  --color-night-muted: var(--night-muted);
+  --color-accent-lime: var(--accent-lime);
+  --color-accent-indigo: var(--accent-indigo);
+  --color-accent-coral: var(--accent-coral);
+  --color-soft-white: var(--soft-white);
+}
+
+.landing .landing-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--soft-white) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--soft-white) 6%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 40px 40px;
+}
+
+.landing .landing-dots {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--soft-white) 14%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 22px 22px;
+}
+
+.landing .landing-glow {
+  box-shadow: 0 24px 120px -32px
+    color-mix(in srgb, var(--accent-indigo) 65%, transparent);
+}
+
+.landing .landing-glow-lime {
+  box-shadow: 0 24px 120px -32px
+    color-mix(in srgb, var(--accent-lime) 45%, transparent);
+}
+
+@keyframes landing-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes landing-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+.animate-landing-marquee {
+  animation: landing-marquee 40s linear infinite;
+}
+
+.animate-landing-float {
+  animation: landing-float 9s ease-in-out infinite;
+}
+
+.animate-landing-pulse {
+  animation: landing-pulse 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-landing-marquee,
+  .animate-landing-float,
+  .animate-landing-pulse {
+    animation: none;
+  }
 }

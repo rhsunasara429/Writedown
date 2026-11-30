@@ -373,3 +373,23 @@ export function SendIcon({ className = "h-4 w-4" }: IconProps) {
     </svg>
   );
 }
+
+// ── Landing / nav additions ──────────────────────────────────────────────────
+
+/** Hamburger open state */
+export function HamburgerIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={2}>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  );
+}
+
+/** Close / X for mobile menu */
+export function CloseIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={2}>
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  );
+}

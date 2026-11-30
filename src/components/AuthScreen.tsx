@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { apiFetch, getDeviceId } from "@/lib/client";
 import type { PublicUser } from "@/lib/types";
 import Brand from "./Brand";
@@ -21,6 +22,7 @@ import {
 
 interface Props {
   onAuthenticated: (user: PublicUser, aiReady: boolean) => void;
+  backHref?: string;
 }
 
 type Mode = "signup" | "signin";
@@ -31,7 +33,7 @@ const FEATURES = [
   "Research topics with sources, not guesswork",
 ];
 
-export default function AuthScreen({ onAuthenticated }: Props) {
+export default function AuthScreen({ onAuthenticated, backHref }: Props) {
   const [mode, setMode] = useState<Mode>("signup");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -358,6 +360,17 @@ export default function AuthScreen({ onAuthenticated }: Props) {
                 Private by default
               </span>
             </div>
+
+            {backHref && (
+              <p className="mt-6 text-center">
+                <Link
+                  href={backHref}
+                  className="text-xs font-semibold text-muted transition hover:text-ink"
+                >
+                  ← Back to Writedown
+                </Link>
+              </p>
+            )}
           </div>
         </div>
       </main>
