@@ -2,7 +2,9 @@ import SiteHeader from "@/components/landing/SiteHeader";
 import SiteFooter from "@/components/landing/SiteFooter";
 import SectionHeading from "@/components/landing/SectionHeading";
 import Hero from "@/components/landing/Hero";
+import FileStrip from "@/components/landing/FileStrip";
 import ProductDemo from "@/components/landing/ProductDemo";
+import FeatureBento from "@/components/landing/FeatureBento";
 
 export default function MarketingPage() {
   return (
@@ -18,27 +20,15 @@ export default function MarketingPage() {
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <Hero />
 
+        {/* ── File / output strip ──────────────────────────────────────── */}
+        <FileStrip />
+
         <ProductDemo />
 
-        {/* ── Section stubs (anchor targets for scroll testing) ─────────── */}
+        {/* ── Features ─────────────────────────────────────────────────── */}
+        <FeatureBento />
 
-        <section
-          id="features"
-          aria-labelledby="features-heading"
-          className="border-t border-night-line/40 px-4 py-24 sm:px-6 lg:px-8"
-        >
-          <div className="mx-auto max-w-7xl">
-            <SectionHeading
-              id="features-heading"
-              eyebrow="What you get"
-              title="Everything you need to study smarter"
-              description="Slide decks, reports, flashcards — all from the same paste. More sections coming soon."
-            />
-            <div className="mt-16 grid min-h-48 place-items-center rounded-2xl border border-dashed border-night-line/60 bg-night-soft text-night-muted">
-              Features content — next prompt
-            </div>
-          </div>
-        </section>
+        {/* ── Section stubs (anchor targets for scroll testing) ─────────── */}
 
         <section
           id="how-it-works"

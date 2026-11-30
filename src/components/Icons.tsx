@@ -393,3 +393,102 @@ export function CloseIcon({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+/* ── Landing feature icons ───────────────────────────────────────────────── */
+
+export function AgentFactoryIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={1.9}>
+      <rect x="3" y="4" width="18" height="14" rx="2" />
+      <path d="M7 10h10M7 14h10M3 4v14" />
+      <circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function FileUploadIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={1.9}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M14 2v6h6M8 13h8M8 17h5" />
+      <path d="M12 18V7M9 10l3-3 3 3" />
+    </svg>
+  );
+}
+
+export function WebResearchIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={1.9}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+      <path d="M16 11l-4 4-2-2" />
+    </svg>
+  );
+}
+
+export function WorkspaceIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={1.9}>
+      <rect x="3" y="3" width="8" height="8" rx="1.5" />
+      <rect x="13" y="3" width="8" height="8" rx="1.5" />
+      <rect x="3" y="13" width="8" height="8" rx="1.5" />
+      <rect x="13" y="13" width="8" height="8" rx="1.5" />
+    </svg>
+  );
+}
+
+export function AiIncludedIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={1.9}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v4M12 14h.01" />
+      <path d="M8 16c0-2.2 3.5-4 8-4s8 1.8 8 4" />
+    </svg>
+  );
+}
+
+export function FilePdfIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={2}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M14 2v6h6M7 13h10M7 17h6" />
+    </svg>
+  );
+}
+
+export function FileDocxIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={2}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M8 12h8M8 16h5" />
+      <path d="M9 8v6" />
+    </svg>
+  );
+}
+
+export function FileTxtIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={2}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M9 13h6M9 17h3" />
+    </svg>
+  );
+}
+
+export function FileMdIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={2}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M8 11l2-2 2 2 2-2 2 2M10 13h8" />
+    </svg>
+  );
+}
+
+export function FilePptxIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={2}>
+      <rect x="3" y="4" width="18" height="14" rx="2" />
+      <path d="M7 10h10M7 14h10M9 8v8" />
+    </svg>
+  );
+}
