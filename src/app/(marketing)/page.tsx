@@ -7,6 +7,11 @@ import ProductDemo from "@/components/landing/ProductDemo";
 import FeatureBento from "@/components/landing/FeatureBento";
 import HowItWorks from "@/components/landing/HowItWorks";
 import Templates from "@/components/landing/Templates";
+import Comparison from "@/components/landing/Comparison";
+import Pricing from "@/components/landing/Pricing";
+import FAQ from "@/components/landing/FAQ";
+import FinalCTA from "@/components/landing/FinalCTA";
+import StickyBottomCTA from "@/components/landing/StickyBottomCTA";
 
 export default function MarketingPage() {
   return (
@@ -36,23 +41,11 @@ export default function MarketingPage() {
         {/* ── Templates ─────────────────────────────────────────────────── */}
         <Templates />
 
-        <section
-          id="pricing"
-          aria-labelledby="pricing-heading"
-          className="border-t border-night-line/40 px-4 py-24 sm:px-6 lg:px-8"
-        >
-          <div className="mx-auto max-w-7xl">
-            <SectionHeading
-              id="pricing-heading"
-              eyebrow="Pricing"
-              title="Free to start, affordable to grow"
-              description="No credit card required. Upgrade when you're ready."
-            />
-            <div className="mt-16 grid min-h-48 place-items-center rounded-2xl border border-dashed border-night-line/60 bg-night-soft text-night-muted">
-              Pricing content — next prompt
-            </div>
-          </div>
-        </section>
+        {/* ── Comparison ───────────────────────────────────────────────── */}
+        <Comparison />
+
+        {/* ── Pricing ──────────────────────────────────────────────────── */}
+        <Pricing />
 
         <section
           id="faq"
@@ -65,12 +58,16 @@ export default function MarketingPage() {
               eyebrow="FAQ"
               title="Questions? We've got answers."
             />
-            <div className="mt-16 grid min-h-48 place-items-center rounded-2xl border border-dashed border-night-line/60 bg-night-soft text-night-muted">
-              FAQ content — next prompt
-            </div>
+            <FAQ />
           </div>
         </section>
+
+        {/* ── Final CTA ──────────────────────────────────────────────────── */}
+        <FinalCTA />
       </main>
+
+      {/* Mobile sticky bottom CTA — hides on scroll up, when the footer is in view, or when dismissed */}
+      <StickyBottomCTA />
 
       <SiteFooter />
     </>

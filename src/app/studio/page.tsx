@@ -18,6 +18,7 @@ import CreateAgentModal from "@/components/CreateAgentModal";
 import Dashboard from "@/components/Dashboard";
 import EditAgentModal from "@/components/EditAgentModal";
 import FilesView from "@/components/FilesView";
+import GuestBanner from "@/components/GuestBanner";
 import HistoryView from "@/components/HistoryView";
 import SettingsModal from "@/components/SettingsModal";
 import TopBar from "@/components/TopBar";
@@ -443,6 +444,8 @@ export default function Home() {
           onOpenMobile={() => setMobileOpen(true)}
           onToggleTheme={() => applyTheme(!darkMode)}
         />
+
+        {user?.guest && <GuestBanner user={user} />}
 
         {error && (
           <div className="flex items-center justify-between gap-3 border-b border-danger/20 bg-danger/8 px-4 py-2 text-xs text-danger sm:px-6">

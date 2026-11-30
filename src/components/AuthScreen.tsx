@@ -23,6 +23,7 @@ import {
 interface Props {
   onAuthenticated: (user: PublicUser, aiReady: boolean) => void;
   backHref?: string;
+  initialMode?: Mode;
 }
 
 type Mode = "signup" | "signin";
@@ -33,8 +34,12 @@ const FEATURES = [
   "Research topics with sources, not guesswork",
 ];
 
-export default function AuthScreen({ onAuthenticated, backHref }: Props) {
-  const [mode, setMode] = useState<Mode>("signup");
+export default function AuthScreen({
+  onAuthenticated,
+  backHref,
+  initialMode,
+}: Props) {
+  const [mode, setMode] = useState<Mode>(initialMode ?? "signup");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
