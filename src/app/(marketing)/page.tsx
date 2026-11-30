@@ -2,6 +2,7 @@ import SiteHeader from "@/components/landing/SiteHeader";
 import SiteFooter from "@/components/landing/SiteFooter";
 import SectionHeading from "@/components/landing/SectionHeading";
 import Hero from "@/components/landing/Hero";
+import ProductDemo from "@/components/landing/ProductDemo";
 
 export default function MarketingPage() {
   return (
@@ -17,11 +18,7 @@ export default function MarketingPage() {
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <Hero />
 
-        {/*
-         * Anchor target for the hero's "See it in action" CTA. The interactive
-         * demo section replaces this marker in a later step.
-         */}
-        <div id="demo" aria-hidden="true" />
+        <ProductDemo />
 
         {/* ── Section stubs (anchor targets for scroll testing) ─────────── */}
 
