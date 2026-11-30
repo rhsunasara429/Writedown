@@ -5,6 +5,8 @@ import Hero from "@/components/landing/Hero";
 import FileStrip from "@/components/landing/FileStrip";
 import ProductDemo from "@/components/landing/ProductDemo";
 import FeatureBento from "@/components/landing/FeatureBento";
+import HowItWorks from "@/components/landing/HowItWorks";
+import Templates from "@/components/landing/Templates";
 
 export default function MarketingPage() {
   return (
@@ -28,43 +30,11 @@ export default function MarketingPage() {
         {/* ── Features ─────────────────────────────────────────────────── */}
         <FeatureBento />
 
-        {/* ── Section stubs (anchor targets for scroll testing) ─────────── */}
+        {/* ── How it works ──────────────────────────────────────────────── */}
+        <HowItWorks />
 
-        <section
-          id="how-it-works"
-          aria-labelledby="hiw-heading"
-          className="border-t border-night-line/40 px-4 py-24 sm:px-6 lg:px-8"
-        >
-          <div className="mx-auto max-w-7xl">
-            <SectionHeading
-              id="hiw-heading"
-              eyebrow="How it works"
-              title="Three steps to done"
-              description="Paste notes, pick a format, download. That's it."
-            />
-            <div className="mt-16 grid min-h-48 place-items-center rounded-2xl border border-dashed border-night-line/60 bg-night-soft text-night-muted">
-              How-it-works content — next prompt
-            </div>
-          </div>
-        </section>
-
-        <section
-          id="templates"
-          aria-labelledby="templates-heading"
-          className="border-t border-night-line/40 px-4 py-24 sm:px-6 lg:px-8"
-        >
-          <div className="mx-auto max-w-7xl">
-            <SectionHeading
-              id="templates-heading"
-              eyebrow="Templates"
-              title="Start with a proven format"
-              description="Lab reports, APA essays, pitch decks — pick a template and go."
-            />
-            <div className="mt-16 grid min-h-48 place-items-center rounded-2xl border border-dashed border-night-line/60 bg-night-soft text-night-muted">
-              Templates content — next prompt
-            </div>
-          </div>
-        </section>
+        {/* ── Templates ─────────────────────────────────────────────────── */}
+        <Templates />
 
         <section
           id="pricing"
