@@ -24,12 +24,14 @@ export function getDeviceId(): string {
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const key = getStoredKey();
+  const deviceId = getDeviceId();
   const res = await fetch(path, {
     ...init,
     credentials: "same-origin",
     headers: {
       ...(init?.body ? { "content-type": "application/json" } : {}),
       ...(key ? { "x-gemini-key": key } : {}),
+      ...(deviceId ? { "x-device-id": deviceId } : {}),
       ...(init?.headers ?? {}),
     },
   });

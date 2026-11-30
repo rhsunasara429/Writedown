@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { agents, messages, uploads } from "@/db/schema";
 import { jsonError } from "@/lib/api";
-import { getSession } from "@/lib/auth";
+import { getViewer } from "@/lib/auth";
 import { toAgent } from "@/lib/serialize";
 import { SKILLS } from "@/lib/types";
 
@@ -30,8 +30,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const session = await getSession(req);
-  if (!session) return jsonError("Sign in to continue.", 401);
+  const viewer = await getViewer(req);
+  if (!viewer) return jsonError("Sign in to continue.", 401);
 
   const body = await req.json().catch(() => null);
   const parsed = updateSchema.safeParse(body);
@@ -43,7 +43,7 @@ export async function PATCH(
   const [agent] = await db
     .select()
     .from(agents)
-    .where(and(eq(agents.id, id), eq(agents.ownerId, session.user.id)))
+    .where(and(eq(agents.id, id), eq(agents.ownerId, viewer.id)))
     .limit(1);
   if (!agent) return jsonError("Agent not found.", 404);
 
@@ -74,14 +74,14 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const session = await getSession(req);
-  if (!session) return jsonError("Sign in to continue.", 401);
+  const viewer = await getViewer(req);
+  if (!viewer) return jsonError("Sign in to continue.", 401);
 
   const db = await getDb();
   const [agent] = await db
     .select()
     .from(agents)
-    .where(and(eq(agents.id, id), eq(agents.ownerId, session.user.id)));
+    .where(and(eq(agents.id, id), eq(agents.ownerId, viewer.id)));
   if (!agent) return jsonError("Agent not found.", 404);
 
   await db.delete(messages).where(eq(messages.agentId, id));

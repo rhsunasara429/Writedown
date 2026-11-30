@@ -538,9 +538,11 @@ function AiSection({
 
 function DataSection({
   agentCount,
+  guest,
   onAccountDeleted,
 }: {
   agentCount: number;
+  guest: boolean;
   onAccountDeleted: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -570,7 +572,11 @@ function DataSection({
     <div className="space-y-6">
       <SectionHeading
         title="Data & privacy"
-        description="Take your work with you, or close your account for good."
+        description={
+          guest
+            ? "Take your work with you."
+            : "Take your work with you, or close your account for good."
+        }
       />
 
       <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
@@ -597,73 +603,82 @@ function DataSection({
       <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
         <p className="text-sm font-bold text-ink">Your workspace</p>
         <p className="mt-1 text-xs text-muted">
-          {agentCount} {agentCount === 1 ? "agent" : "agents"} in this account.
+          {agentCount} {agentCount === 1 ? "agent" : "agents"} in this{" "}
+          {guest ? "device's workspace." : "account."}
         </p>
-      </div>
-
-      <div className="rounded-2xl border border-danger/25 bg-danger/5 p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-danger/10 text-danger">
-            <AlertTriangleIcon className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="text-sm font-bold text-ink">Delete account</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              This permanently deletes your account, agents, chats, and uploaded
-              files. This cannot be undone.
-            </p>
-          </div>
-        </div>
-
-        {!confirming ? (
-          <button
-            onClick={() => setConfirming(true)}
-            className="mt-4 rounded-xl border border-danger/30 bg-surface px-4 py-2.5 text-sm font-semibold text-danger transition hover:bg-danger/8"
-          >
-            Delete my account
-          </button>
-        ) : (
-          <form onSubmit={deleteAccount} className="mt-4 space-y-3">
-            <label className="block">
-              <span className={labelClass}>
-                Enter your password to confirm
-              </span>
-              <input
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                autoFocus
-                autoComplete="current-password"
-                className={inputClass}
-              />
-            </label>
-            {error && <StatusMessage tone="error">{error}</StatusMessage>}
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                disabled={deleting}
-                className="inline-flex items-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-              >
-                {deleting && <LoaderIcon className="h-4 w-4" />}
-                {deleting ? "Deleting…" : "Delete forever"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirming(false);
-                  setPassword("");
-                  setError("");
-                }}
-                disabled={deleting}
-                className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-soft disabled:opacity-50"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
+        {guest && (
+          <p className="mt-2 text-xs leading-relaxed text-muted">
+            This workspace is linked to this browser. Clearing site data will
+            make these agents and files unreachable.
+          </p>
         )}
       </div>
+
+      {!guest && (
+        <div className="rounded-2xl border border-danger/25 bg-danger/5 p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-danger/10 text-danger">
+              <AlertTriangleIcon className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-ink">Delete account</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                This permanently deletes your account, agents, chats, and uploaded
+                files. This cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          {!confirming ? (
+            <button
+              onClick={() => setConfirming(true)}
+              className="mt-4 rounded-xl border border-danger/30 bg-surface px-4 py-2.5 text-sm font-semibold text-danger transition hover:bg-danger/8"
+            >
+              Delete my account
+            </button>
+          ) : (
+            <form onSubmit={deleteAccount} className="mt-4 space-y-3">
+              <label className="block">
+                <span className={labelClass}>
+                  Enter your password to confirm
+                </span>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                  autoFocus
+                  autoComplete="current-password"
+                  className={inputClass}
+                />
+              </label>
+              {error && <StatusMessage tone="error">{error}</StatusMessage>}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  disabled={deleting}
+                  className="inline-flex items-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                >
+                  {deleting && <LoaderIcon className="h-4 w-4" />}
+                  {deleting ? "Deleting…" : "Delete forever"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirming(false);
+                    setPassword("");
+                    setError("");
+                  }}
+                  disabled={deleting}
+                  className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-soft disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -682,7 +697,12 @@ export default function SettingsModal({
   onLogout,
   onAccountDeleted,
 }: Props) {
-  const [tab, setTab] = useState<SettingsTab>(initialTab ?? "account");
+  const guest = Boolean(user.guest);
+  const tabs = guest ? TABS.filter((item) => item.id !== "account") : TABS;
+  const [tab, setTab] = useState<SettingsTab>(() => {
+    if (initialTab === "account" && guest) return "appearance";
+    return initialTab ?? (guest ? "appearance" : "account");
+  });
 
   return (
     <Modal open onClose={onClose} className="max-w-4xl">
@@ -692,13 +712,14 @@ export default function SettingsModal({
             Settings
           </h2>
           <p className="mt-1 text-xs text-muted">
-            Manage your account, appearance, AI access, and data.
+            Manage your {guest ? "workspace" : "account"}, appearance, AI access,
+            and data.
           </p>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
           <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 sm:w-56 sm:flex-col sm:overflow-visible sm:border-r sm:border-b-0 sm:p-3">
-            {TABS.map((item) => {
+            {tabs.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
               return (
@@ -719,7 +740,7 @@ export default function SettingsModal({
           </nav>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
-            {tab === "account" && (
+            {tab === "account" && !guest && (
               <AccountSection
                 user={user}
                 onUserUpdate={onUserUpdate}
@@ -739,6 +760,7 @@ export default function SettingsModal({
             {tab === "data" && (
               <DataSection
                 agentCount={agentCount}
+                guest={guest}
                 onAccountDeleted={onAccountDeleted}
               />
             )}

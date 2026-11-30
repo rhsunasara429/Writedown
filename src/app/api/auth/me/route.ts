@@ -6,16 +6,17 @@ import { agents, messages, sessions, uploads, users } from "@/db/schema";
 import {
   clearSessionCookie,
   getSession,
+  getViewer,
   toPublicUser,
   verifyPassword,
 } from "@/lib/auth";
 import { isServerKeyConfigured, jsonError } from "@/lib/api";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession(req);
-  if (!session) return jsonError("Sign in to continue.", 401);
+  const viewer = await getViewer(req);
+  if (!viewer) return jsonError("Sign in to continue.", 401);
   return NextResponse.json({
-    user: session.user,
+    user: viewer.user,
     aiReady: await isServerKeyConfigured(),
   });
 }

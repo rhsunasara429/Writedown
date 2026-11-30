@@ -2,18 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { asc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { agents, messages, uploads } from "@/db/schema";
-import { getSession } from "@/lib/auth";
+import { getViewer } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession(req);
-  if (!session) return jsonError("Sign in to continue.", 401);
+  const viewer = await getViewer(req);
+  if (!viewer) return jsonError("Sign in to continue.", 401);
 
   const db = await getDb();
   const agentRows = await db
     .select()
     .from(agents)
-    .where(eq(agents.ownerId, session.user.id));
+    .where(eq(agents.ownerId, viewer.id));
   const agentIds = agentRows.map((row) => row.id);
 
   const messageRows = agentIds.length
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   const payload = {
     app: "Writedown",
     exportedAt: new Date().toISOString(),
-    account: session.user,
+    account: viewer.user,
     agents: agentRows,
     messages: messageRows,
     uploads: uploadRows,

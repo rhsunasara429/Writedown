@@ -149,6 +149,37 @@ export async function getUser(req: NextRequest): Promise<PublicUser | null> {
   return session?.user ?? null;
 }
 
+export interface Viewer {
+  id: string;
+  user: PublicUser;
+  guest: boolean;
+}
+
+export function getRequestDeviceId(req: NextRequest): string {
+  const raw = req.headers.get("x-device-id")?.trim() ?? "";
+  return /^[A-Za-z0-9-]{8,100}$/.test(raw) ? raw : "";
+}
+
+export async function getViewer(req: NextRequest): Promise<Viewer | null> {
+  const session = await getSession(req);
+  if (session) return { id: session.user.id, user: session.user, guest: false };
+
+  const deviceId = getRequestDeviceId(req);
+  if (!deviceId) return null;
+
+  return {
+    id: deviceId,
+    guest: true,
+    user: {
+      id: deviceId,
+      name: "Guest",
+      email: "",
+      createdAt: Date.now(),
+      guest: true,
+    },
+  };
+}
+
 export function setSessionCookie(
   res: NextResponse,
   token: string,

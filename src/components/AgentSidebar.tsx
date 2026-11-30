@@ -66,6 +66,7 @@ export default function AgentSidebar({
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const guest = Boolean(user.guest);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -280,15 +281,19 @@ export default function AgentSidebar({
             <div className="animate-pop-in absolute bottom-full left-0 z-50 mb-2 w-full overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-[0_24px_60px_-20px_rgba(16,16,24,0.35)]">
               <div className="border-b border-line px-3 py-2.5">
                 <p className="truncate text-xs font-bold text-ink">{user.name}</p>
-                <p className="truncate text-[11px] text-muted">{user.email}</p>
+                <p className="truncate text-[11px] text-muted">
+                  {guest ? "This device" : user.email}
+                </p>
               </div>
-              <button
-                onClick={() => openSettings("account")}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-ink transition hover:bg-surface-soft"
-              >
-                <UserIcon className="h-4 w-4 text-muted" />
-                Account settings
-              </button>
+              {!guest && (
+                <button
+                  onClick={() => openSettings("account")}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-ink transition hover:bg-surface-soft"
+                >
+                  <UserIcon className="h-4 w-4 text-muted" />
+                  Account settings
+                </button>
+              )}
               <button
                 onClick={() => openSettings("appearance")}
                 className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-ink transition hover:bg-surface-soft"
@@ -303,18 +308,22 @@ export default function AgentSidebar({
                 <SettingsIcon className="h-4 w-4 text-muted" />
                 AI & keys
               </button>
-              <div className="my-1 h-px bg-line" />
-              <button
-                onClick={() => {
-                  setMenuOpen(false);
-                  onLogout();
-                  onCloseMobile();
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-danger transition hover:bg-danger/8"
-              >
-                <LogOutIcon className="h-4 w-4" />
-                Log out
-              </button>
+              {!guest && (
+                <>
+                  <div className="my-1 h-px bg-line" />
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onLogout();
+                      onCloseMobile();
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-danger transition hover:bg-danger/8"
+                  >
+                    <LogOutIcon className="h-4 w-4" />
+                    Log out
+                  </button>
+                </>
+              )}
             </div>
           )}
 
@@ -331,7 +340,7 @@ export default function AgentSidebar({
                   {user.name}
                 </span>
                 <span className="block truncate text-[10px] text-muted">
-                  {user.email}
+                  {guest ? "This device only" : user.email}
                 </span>
               </span>
             </span>

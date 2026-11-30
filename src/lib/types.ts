@@ -5,6 +5,7 @@ export interface PublicUser {
   name: string;
   email: string;
   createdAt: number;
+  guest?: boolean;
 }
 
 export type SettingsTab = "account" | "appearance" | "ai" | "data";
