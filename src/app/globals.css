@@ -276,6 +276,18 @@ body {
   }
 }
 
+@keyframes landing-scroll-cue {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+}
+
 .animate-landing-marquee {
   animation: landing-marquee 40s linear infinite;
 }
@@ -288,10 +300,15 @@ body {
   animation: landing-pulse 4.5s ease-in-out infinite;
 }
 
+.animate-landing-scroll-cue {
+  animation: landing-scroll-cue 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-landing-marquee,
   .animate-landing-float,
-  .animate-landing-pulse {
+  .animate-landing-pulse,
+  .animate-landing-scroll-cue {
     animation: none;
   }
 }
