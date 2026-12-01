@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import SectionHeading from "@/components/landing/SectionHeading";
+import HorizontalReveal from "@/components/landing/HorizontalReveal";
 import Reveal from "@/components/landing/Reveal";
 import {
   SlidesIcon,
@@ -183,12 +184,14 @@ export default function Templates() {
               readable and focusable before it scrolls into view. */}
           <div className="relative lg:hidden">
             <div className="scrollbar-hide -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3">
-              {visibleTemplates.map((template) => (
+              {visibleTemplates.map((template, index) => (
                 <div
                   key={template.id}
                   className="w-[min(300px,100%)] shrink-0 snap-start"
                 >
-                  <TemplateCard t={template} />
+                  <HorizontalReveal delay={index * 0.06}>
+                    <TemplateCard t={template} />
+                  </HorizontalReveal>
                 </div>
               ))}
             </div>
@@ -200,10 +203,8 @@ export default function Templates() {
 
           {/* Desktop: two-column grid. */}
           <div className="hidden grid-cols-2 gap-8 lg:grid lg:gap-10">
-            {visibleTemplates.map((template, index) => (
-              <Reveal key={template.id} delay={index * 0.05}>
-                <TemplateCard t={template} />
-              </Reveal>
+            {visibleTemplates.map((template) => (
+              <TemplateCard key={template.id} t={template} />
             ))}
           </div>
         </Reveal>
