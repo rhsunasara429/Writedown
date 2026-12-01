@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import { DURATION, EASE_OUT } from "@/lib/motion";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 interface RevealProps {
   children: ReactNode;
@@ -34,7 +35,7 @@ export default function Reveal({
 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount });
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [armed, setArmed] = useState(false);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import Link from "next/link";
 import {
   ArrowRightIcon,
@@ -10,6 +10,7 @@ import {
   SendIcon,
   SparkleIcon,
 } from "@/components/Icons";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 type TabId = "slides" | "report" | "research";
 
@@ -98,7 +99,7 @@ const RESUME_AFTER_MS = 12000;
 const TYPE_MS = 35;
 
 export default function ProductDemo() {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { amount: 0.15 });
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

@@ -1,23 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 /**
- * Client-only media query hook. Returns `false` during SSR and the first
- * render, then follows the live query. Use it to opt into heavier effects
- * (parallax, pointer tracking) only where they belong.
+ * Client-only media query hook.
+ *
+ * Returns `false` on the server and during hydration, then follows the live
+ * query. `useSyncExternalStore` keeps the server snapshot and the first client
+ * render in sync, so branching rendered text on the result never causes a
+ * hydration mismatch.
  */
 export function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(false);
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      const media = window.matchMedia(query);
+      media.addEventListener("change", onStoreChange);
+      return () => media.removeEventListener("change", onStoreChange);
+    },
+    [query],
+  );
 
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-
-  return matches;
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
 }

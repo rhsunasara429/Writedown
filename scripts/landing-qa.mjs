@@ -307,6 +307,11 @@ async function runReducedMotion(browser) {
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
   await page.waitForTimeout(900);
 
@@ -337,6 +342,7 @@ async function runReducedMotion(browser) {
   check("reduced motion stops running animations", state.running.length === 0, state.running.join(", "));
   check("reduced motion keeps content visible", state.featureOpacity === "1", `opacity ${state.featureOpacity}`);
   check("reduced motion demo is static", state.demoLabel && !state.pauseButton);
+  check("reduced motion has no console errors", errors.length === 0, errors.join(" | "));
 
   await scrollThrough(page);
   await page.screenshot({
