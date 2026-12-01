@@ -183,7 +183,7 @@ export default function Templates() {
           {/* Mobile: horizontal snap row. Cards stay static so every card is
               readable and focusable before it scrolls into view. */}
           <div className="relative lg:hidden">
-            <div className="scrollbar-hide -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3">
+            <div className="scrollbar-hide -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3 pr-16">
               {visibleTemplates.map((template, index) => (
                 <div
                   key={template.id}
@@ -202,7 +202,7 @@ export default function Templates() {
           </div>
 
           {/* Desktop: two-column grid. */}
-          <div className="hidden grid-cols-2 gap-8 lg:grid lg:gap-10">
+          <div className="hidden grid-cols-2 gap-8 md:grid lg:gap-10">
             {visibleTemplates.map((template) => (
               <TemplateCard key={template.id} t={template} />
             ))}
