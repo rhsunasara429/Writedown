@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Brand from "@/components/Brand";
 import { HamburgerIcon, CloseIcon } from "@/components/Icons";
 
@@ -27,30 +27,106 @@ export default function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  /* ── close on Escape ──────────────────────────────────────────────────── */
+  /**
+   * In-page links move focus to their target as well as scrolling to it.
+   * Without this, keyboard focus stays on a link that is about to disappear
+   * inside the closed mobile panel.
+   */
+  const focusTarget = useCallback((href: string) => {
+    if (!href.startsWith("#")) return;
+    requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>(href);
+      if (!target) return;
+      if (!target.hasAttribute("tabindex")) {
+        target.setAttribute("tabindex", "-1");
+      }
+      target.focus({ preventScroll: true });
+    });
+  }, []);
+
+  const closeMenu = useCallback(
+    (href?: string) => {
+      setMenuOpen(false);
+      if (href) focusTarget(href);
+    },
+    [focusTarget],
+  );
+
+  /* ── focus trap + Escape while the mobile menu is open ────────────────── */
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+
+    const panel = menuRef.current;
+    const toggle = toggleRef.current;
+    if (!panel) return;
+
+    // The menu is modal on small screens. `inert` on the page landmarks keeps
+    // screen-reader and keyboard navigation inside the open panel.
+    const background = [
+      document.querySelector("main"),
+      document.querySelector("footer"),
+    ].filter((element): element is HTMLElement => Boolean(element));
+    background.forEach((element) => element.setAttribute("inert", ""));
+
+    const getFocusable = () =>
+      [
+        ...(toggle ? [toggle] : []),
+        ...Array.from(
+          panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
+        ),
+      ].filter((element) => element.offsetParent !== null);
+
+    // Move focus into the menu without stealing the scroll position.
+    const frame = requestAnimationFrame(() => {
+      panel.querySelector<HTMLElement>("a[href]")?.focus({
+        preventScroll: true,
+      });
+    });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
         setMenuOpen(false);
-        toggleRef.current?.focus();
+        toggle?.focus();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+
+      const focusable = getFocusable();
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+      background.forEach((element) => element.removeAttribute("inert"));
+    };
   }, [menuOpen]);
 
-  /* ── trap scroll when menu open ───────────────────────────────────────── */
+  /* ── lock page scroll while menu is open ──────────────────────────────── */
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [menuOpen]);
-
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   /* ── header classes ───────────────────────────────────────────────────── */
   const headerBase =
-    "fixed inset-x-0 top-0 z-50 transition-all duration-300 ease-out";
+    "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ease-out";
   const headerScrolled = scrolled
     ? "bg-night/90 backdrop-blur-xl border-b border-night-line/80 shadow-[0_1px_0_0_rgba(255,255,255,0.04)]"
     : "bg-night/60 backdrop-blur-md border-b border-night-line/40";
@@ -60,18 +136,17 @@ export default function SiteHeader() {
       {/* ── Skip link ─────────────────────────────────────────────────── */}
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-accent-lime focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-night focus:outline-none"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-accent-lime focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-night focus:outline-none focus:ring-2 focus:ring-night"
       >
         Skip to content
       </a>
 
       <header className={`${headerBase} ${headerScrolled}`} role="banner">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
-
           {/* Brand */}
           <Link
             href="/"
-            className="shrink-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent-lime"
+            className="inline-flex min-h-10 shrink-0 items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent-lime"
             aria-label="Writedown — go to homepage"
           >
             <Brand
@@ -83,14 +158,15 @@ export default function SiteHeader() {
           {/* Desktop nav — center/right */}
           <nav
             aria-label="Main navigation"
-            className="hidden md:flex md:flex-1 md:items-center md:justify-center"
+            className="hidden lg:flex lg:flex-1 lg:items-center lg:justify-center"
           >
             <ul className="flex items-center gap-1" role="list">
               {NAV_LINKS.map(({ label, href }) => (
                 <li key={label}>
                   <a
                     href={href}
-                    className="rounded-lg px-3 py-1.5 text-sm font-medium text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-accent-lime"
+                    onClick={() => focusTarget(href)}
+                    className="inline-flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-medium text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-accent-lime"
                   >
                     {label}
                   </a>
@@ -100,31 +176,31 @@ export default function SiteHeader() {
           </nav>
 
           {/* Desktop actions */}
-          <div className="hidden md:flex md:shrink-0 md:items-center md:gap-3">
+          <div className="hidden lg:flex lg:shrink-0 lg:items-center lg:gap-3">
             <Link
               href="/login"
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-accent-lime"
+              className="inline-flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-medium text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-accent-lime"
             >
               Sign in
             </Link>
             <Link
               href="/studio"
-              className="rounded-lg bg-accent-lime px-4 py-1.5 text-sm font-semibold text-night outline-none transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-lime focus-visible:ring-offset-night"
+              className="inline-flex min-h-10 items-center rounded-lg bg-accent-lime px-4 py-2 text-sm font-semibold text-night outline-none transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-lime focus-visible:ring-offset-night"
             >
               Start free
             </Link>
           </div>
 
           {/* Mobile spacer + toggle */}
-          <div className="ml-auto flex items-center md:hidden">
+          <div className="ml-auto flex items-center lg:hidden">
             <button
               ref={toggleRef}
               type="button"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              onClick={() => setMenuOpen((v) => !v)}
-              className="rounded-lg p-2 text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-accent-lime"
+              onClick={() => setMenuOpen((value) => !value)}
+              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg p-2 text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-accent-lime"
             >
               {menuOpen ? (
                 <CloseIcon className="h-5 w-5" />
@@ -142,9 +218,11 @@ export default function SiteHeader() {
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
+          aria-hidden={!menuOpen}
+          inert={!menuOpen}
           className={[
-            "overflow-hidden border-t border-night-line/40 bg-night/95 backdrop-blur-xl transition-all duration-300 ease-out md:hidden",
-            menuOpen ? "max-h-[480px] opacity-100" : "max-h-0 opacity-0",
+            "overflow-hidden border-t border-night-line/40 bg-night/95 backdrop-blur-xl transition-[max-height,opacity] duration-300 ease-out lg:hidden",
+            menuOpen ? "max-h-[520px] opacity-100" : "max-h-0 opacity-0",
           ].join(" ")}
         >
           <nav aria-label="Mobile navigation">
@@ -153,8 +231,8 @@ export default function SiteHeader() {
                 <li key={label}>
                   <a
                     href={href}
-                    onClick={closeMenu}
-                    className="flex items-center rounded-lg px-3 py-3 text-base font-medium text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-lime"
+                    onClick={() => closeMenu(href)}
+                    className="flex min-h-12 items-center rounded-lg px-3 py-3 text-base font-medium text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-lime"
                   >
                     {label}
                   </a>
@@ -163,8 +241,8 @@ export default function SiteHeader() {
               <li className="mt-3 border-t border-night-line/40 pt-3">
                 <Link
                   href="/login"
-                  onClick={closeMenu}
-                  className="flex items-center rounded-lg px-3 py-3 text-base font-medium text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-lime"
+                  onClick={() => closeMenu()}
+                  className="flex min-h-12 items-center rounded-lg px-3 py-3 text-base font-medium text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-lime"
                 >
                   Sign in
                 </Link>
@@ -172,8 +250,8 @@ export default function SiteHeader() {
               <li className="mt-2">
                 <Link
                   href="/studio"
-                  onClick={closeMenu}
-                  className="flex items-center justify-center rounded-lg bg-accent-lime px-4 py-3 text-base font-semibold text-night outline-none transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night"
+                  onClick={() => closeMenu()}
+                  className="flex min-h-12 items-center justify-center rounded-lg bg-accent-lime px-4 py-3 text-base font-semibold text-night outline-none transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night"
                 >
                   Start free
                 </Link>

@@ -1,7 +1,5 @@
-"use client";
-
-import { motion, useReducedMotion, type Variants } from "framer-motion";
 import SectionHeading from "@/components/landing/SectionHeading";
+import Reveal from "@/components/landing/Reveal";
 import {
   FilePdfIcon,
   FileDocxIcon,
@@ -58,20 +56,10 @@ const STEPS: Step[] = [
   },
 ] as const;
 
-const rowVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0 },
-};
-
-const lineVariants: Variants = {
-  hidden: { height: "0%" },
-  visible: { height: "100%" },
-};
-
 function Chip({ label, icon: Icon, accent }: ChipDef) {
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-night/60 hover:border-night-line/60"
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium"
       style={{ borderColor: accent, color: accent }}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -81,50 +69,37 @@ function Chip({ label, icon: Icon, accent }: ChipDef) {
 }
 
 function StepRow({ step, index }: { step: Step; index: number }) {
-  const reducedMotion = useReducedMotion();
   const isLast = index === STEPS.length - 1;
 
   return (
-    <motion.div
-      variants={rowVariants}
-      initial={reducedMotion ? "visible" : "hidden"}
-      animate={undefined}
-      whileInView={!reducedMotion ? "visible" : undefined}
-      viewport={{ once: true }}
-      className={`relative flex items-start gap-8 px-4 py-12 lg:py-16 border-b border-night-line/40 ${
-        isLast ? "border-b-0 pb-0" : ""
+    <div
+      className={`relative flex items-start gap-6 px-1 py-12 sm:gap-8 sm:px-4 lg:py-16 ${
+        isLast ? "pb-0" : "border-b border-night-line/40"
       }`}
     >
-      <div className="flex-shrink-0 relative w-12 h-12 mt-0.5">
-        <div
-          className="z-10 relative w-12 h-12 rounded-full border border-night-line bg-night flex items-center justify-center text-sm font-bold text-soft-white"
-        >
+      <div className="relative mt-0.5 h-12 w-12 flex-shrink-0">
+        <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full border border-night-line bg-night text-sm font-bold text-soft-white">
           {step.number}
         </div>
         {!isLast && (
-          <motion.div
-            variants={lineVariants}
-            initial={reducedMotion ? "visible" : "hidden"}
-            animate={undefined}
-            whileInView={!reducedMotion ? "visible" : undefined}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="absolute left-1/2 top-[1.5rem] bottom-0 w-[0.5px] bg-accent-indigo/40 hidden lg:block"
+          <div
+            aria-hidden="true"
+            className="absolute bottom-0 left-1/2 top-[1.5rem] hidden w-px bg-accent-indigo/40 lg:block"
           />
         )}
       </div>
 
-      <div className="flex-1 min-w-0">
-        <h3 className="font-display font-semibold leading-tight text-soft-white">
+      <div className="min-w-0 flex-1">
+        <h3 className="text-balance font-display font-semibold leading-tight text-soft-white">
           {step.title}
         </h3>
-        <p className="mt-2 text-sm leading-relaxed text-night-muted">
+        <p className="mt-2 text-pretty text-sm leading-relaxed text-night-muted">
           {step.body}
         </p>
 
         {step.example && (
           <div className="mt-4 rounded-lg border border-night-line/50 bg-night/40 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-night-muted/80">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-night-muted">
               Example prompt
             </p>
             <p className="mt-1 text-sm leading-relaxed text-soft-white">
@@ -141,7 +116,7 @@ function StepRow({ step, index }: { step: Step; index: number }) {
           </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -158,16 +133,20 @@ export default function HowItWorks() {
       </div>
 
       <div className="mx-auto max-w-7xl">
-        <SectionHeading
-          id="how-it-works-heading"
-          eyebrow="How it works"
-          title="Three steps to done"
-          description="Describe what you need, add your material, download finished work."
-        />
+        <Reveal>
+          <SectionHeading
+            id="how-it-works-heading"
+            eyebrow="How it works"
+            title="Three steps to done"
+            description="Describe what you need, add your material, download finished work."
+          />
+        </Reveal>
 
-        <div className="mt-20 lg:mt-24">
+        <div className="mt-12 sm:mt-16 lg:mt-24">
           {STEPS.map((step, index) => (
-            <StepRow key={step.number} step={step} index={index} />
+            <Reveal key={step.number} delay={index * 0.06}>
+              <StepRow step={step} index={index} />
+            </Reveal>
           ))}
         </div>
       </div>

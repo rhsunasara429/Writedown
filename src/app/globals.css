@@ -19,6 +19,7 @@
   --danger: #e5484d;
   --background: var(--paper);
   --foreground: var(--ink);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark {
@@ -122,6 +123,16 @@ body {
   }
 }
 
+/* Opacity-free entrance for LCP text — the words are readable from frame one. */
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -163,7 +174,11 @@ body {
 }
 
 .animate-fade-up {
-  animation: fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-up 0.45s var(--ease-out-expo) both;
+}
+
+.animate-rise {
+  animation: rise 0.55s var(--ease-out-expo) both;
 }
 
 .animate-fade-in {
@@ -171,7 +186,7 @@ body {
 }
 
 .animate-pop-in {
-  animation: pop-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pop-in 0.22s var(--ease-out-expo) both;
 }
 
 .animate-float-slow {
@@ -198,6 +213,16 @@ body {
   background: var(--night);
   color: var(--soft-white);
   color-scheme: dark;
+  /* Safety net: decorative glows may bleed, but the page never scrolls sideways. */
+  overflow-x: clip;
+}
+
+.scrollbar-hide {
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }
 
 @theme inline {
@@ -245,12 +270,28 @@ body {
     color-mix(in srgb, var(--accent-lime) 45%, transparent);
 }
 
+/* Native accordion state, independent of utility variant support. */
+.landing details[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+
 @keyframes landing-marquee {
   from {
     transform: translateX(0);
   }
   to {
     transform: translateX(-50%);
+  }
+}
+
+/* Cycle bar for the auto-playing product demo. The duration must match
+   CYCLE_MS in ProductDemo.tsx so the bar and the tab change stay in step. */
+@keyframes demo-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
@@ -302,6 +343,10 @@ body {
   animation: landing-marquee 40s linear infinite;
 }
 
+.animate-demo-progress {
+  animation: demo-progress 7s linear forwards;
+}
+
 .animate-landing-float {
   animation: landing-float 9s ease-in-out infinite;
 }
@@ -325,5 +370,28 @@ body {
   .animate-landing-scroll-cue,
   .animate-landing-cta-float {
     animation: none;
+  }
+
+  .animate-fade-up,
+  .animate-rise,
+  .animate-fade-in,
+  .animate-pop-in,
+  .animate-float-slow,
+  .animate-blink {
+    animation: none;
+  }
+
+  /*
+   * Calm-mode switch for the marketing surface. One-shot animations jump to
+   * their finished state; infinite ambient motion stops. Essential state
+   * changes (menu open, accordion) still work, just without the travel.
+   */
+  .landing *,
+  .landing *::before,
+  .landing *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

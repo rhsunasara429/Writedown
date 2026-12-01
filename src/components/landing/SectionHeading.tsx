@@ -46,13 +46,16 @@ export default function SectionHeading({
         </p>
       )}
 
-      <h2 id={id} className="font-display text-3xl font-bold leading-tight tracking-tight text-soft-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15]">
+      <h2
+        id={id}
+        className="text-balance font-display text-3xl font-bold leading-tight tracking-tight text-soft-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15]"
+      >
         {title}
       </h2>
 
       {description && (
         <p
-          className={`mt-4 max-w-2xl text-base leading-relaxed text-night-muted sm:text-lg ${descAlignClass}`}
+          className={`mt-4 max-w-2xl text-pretty text-base leading-relaxed text-night-muted sm:text-lg ${descAlignClass}`}
         >
           {description}
         </p>

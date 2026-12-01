@@ -1,7 +1,3 @@
-"use client";
-
-import { useCallback, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { ChevronDownIcon } from "@/components/Icons";
 
 interface FAQItem {
@@ -61,66 +57,33 @@ const ITEMS: FAQItem[] = [
   },
 ] as const;
 
+/**
+ * Native `<details>` accordion: it works without JavaScript, exposes the
+ * correct expanded/collapsed state to assistive tech, and supports exclusive
+ * opening via the `name` attribute.
+ */
 export default function FAQ() {
-  const reducedMotion = useReducedMotion();
-  const [openId, setOpenId] = useState<string | null>(null);
-
-  const toggle = useCallback(
-    (id: string) =>
-      setOpenId((current) => (current === id ? null : id)),
-    [],
-  );
-
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      {ITEMS.map((item) => {
-        const buttonId = `faq-button-${item.id}`;
-        const panelId = `faq-panel-${item.id}`;
-        const open = openId === item.id;
+      {ITEMS.map((item) => (
+        <details
+          key={item.id}
+          name="faq"
+          className="group rounded-xl border border-night-line/50 bg-night-soft/40 open:bg-night-soft/60"
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-4 text-left text-sm font-medium text-soft-white outline-none transition-colors hover:bg-night-line/30 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night-soft [&::-webkit-details-marker]:hidden">
+            <span>{item.question}</span>
+            <ChevronDownIcon
+              className="faq-chevron h-4 w-4 shrink-0 transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </summary>
 
-        return (
-          <article
-            key={item.id}
-            className="rounded-xl border border-night-line/50 bg-night-soft/40"
-          >
-            <div className="flex items-center justify-between">
-              <button
-                id={buttonId}
-                type="button"
-                aria-expanded={open}
-                aria-controls={panelId}
-                onClick={() => toggle(item.id)}
-                className="w-full flex items-center justify-between gap-3 px-4 py-4 text-left text-sm font-medium text-soft-white outline-none transition-colors hover:bg-night-line/30 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night-soft"
-              >
-                <span>{item.question}</span>
-                <ChevronDownIcon
-                  className={`h-4 w-4 shrink-0 transition-transform duration-200 ease-out ${
-                    open ? "rotate-180" : ""
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-
-            <motion.div
-              id={panelId}
-              initial={false}
-              animate={{
-                maxHeight: open ? 700 : 0,
-                opacity: open ? 1 : 0,
-              }}
-              transition={
-                reducedMotion
-                  ? { duration: 0 }
-                  : { duration: 0.3, ease: [0.16, 1, 0.3, 1] }
-              }
-              className="overflow-hidden border-t border-night-line/40 px-4 pb-4 text-sm leading-relaxed text-night-muted"
-            >
-              <p>{item.answer}</p>
-            </motion.div>
-          </article>
-        );
-      })}
+          <div className="border-t border-night-line/40 px-4 pb-4 pt-3 text-sm leading-relaxed text-night-muted">
+            <p>{item.answer}</p>
+          </div>
+        </details>
+      ))}
     </div>
   );
 }

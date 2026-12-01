@@ -1,9 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { ArrowRightIcon, ChevronDownIcon, SparkleIcon } from "@/components/Icons";
+import {
+  ArrowRightIcon,
+  PauseIcon,
+  PlayIcon,
+  SendIcon,
+  SparkleIcon,
+} from "@/components/Icons";
 
 type TabId = "slides" | "report" | "research";
 
@@ -86,145 +92,155 @@ const STEPS = [
     tabId: "research" as TabId,
   },
 ] as const;
+
+const CYCLE_MS = 7000;
+const RESUME_AFTER_MS = 12000;
+const TYPE_MS = 35;
+
 export default function ProductDemo() {
   const reducedMotion = useReducedMotion();
-  const [activeTab, setActiveTab] = useState<TabId>("slides");
-  const [charIndex, setCharIndex] = useState(0);
-  const [stage, setStage] = useState<"typing" | "reply" | "artifact">("typing");
-  const [autoPaused, setAutoPaused] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef, { amount: 0.15 });
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const typingTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const progressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const stageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>("slides");
+  // Start on the finished state so the server-rendered demo has real content
+  // even before JavaScript runs. Motion starts once the section is in view.
+  const [charIndex, setCharIndex] = useState(DEMO_TABS[0].prompt.length);
+  const [stage, setStage] = useState<"typing" | "reply" | "artifact">("artifact");
+  const [autoPaused, setAutoPaused] = useState(false);
+  const [rotationPaused, setRotationPaused] = useState(false);
+  const [started, setStarted] = useState(false);
 
   const currentTab = useMemo(
-    () => DEMO_TABS.find((t) => t.id === activeTab),
-    [activeTab]
+    () => DEMO_TABS.find((tab) => tab.id === activeTab) ?? DEMO_TABS[0],
+    [activeTab],
   );
 
-  // Computed during render — no state/effect needed.
-  const tabFocusIndex = DEMO_TABS.findIndex((t) => t.id === activeTab);
+  const tabFocusIndex = DEMO_TABS.findIndex((tab) => tab.id === activeTab);
 
-  // When reduced motion is on, skip typing and show complete states immediately.
+  // Framer's viewport callback is an event, not an effect, so the first
+  // in-view moment can start the auto cycle without a cascading render. The
+  // first tab stays fully rendered so the panel never opens on empty space;
+  // typing begins when the demo rotates to the next example.
+  const handleViewportEnter = useCallback(() => {
+    if (started) return;
+    setStarted(true);
+  }, [started]);
+
+  // Reduced motion gets a completely static demo: no typing, no rotation.
+  const displayStage = !started || reducedMotion ? "artifact" : stage;
   const displayCharIndex =
-    reducedMotion || charIndex >= (currentTab?.prompt.length || 0)
-      ? currentTab?.prompt.length || 0
-      : charIndex;
-  const displayStage = reducedMotion ? "artifact" : stage;
-  const typingDone = displayCharIndex >= (currentTab?.prompt.length || 0);
+    !started || reducedMotion ? currentTab.prompt.length : charIndex;
+  const typingDone = displayCharIndex >= currentTab.prompt.length;
 
-  // Typing animation (char by char).
+  const shouldRotate =
+    started &&
+    inView &&
+    !autoPaused &&
+    !rotationPaused &&
+    !reducedMotion;
+
+  /* ── typing ───────────────────────────────────────────────────────────── */
   useEffect(() => {
-    if (displayStage !== "typing") return;
+    if (!started || reducedMotion || displayStage !== "typing") return;
 
-    const prompt = currentTab?.prompt || "";
-    let i = charIndex;
-
-    const tick = () => {
-      if (i < prompt.length) {
-        setCharIndex(i + 1);
-        i++;
-      } else {
-        setStage("reply");
-      }
-    };
-
-    typingTimer.current = setInterval(tick, 35);
-    return () => {
-      if (typingTimer.current) clearInterval(typingTimer.current);
-    };
-  }, [displayStage, charIndex, currentTab]);
-
-  // Stage transitions: typing → reply → artifact.
-  useEffect(() => {
-    if (displayStage === "reply") {
-      stageTimer.current = setTimeout(() => setStage("artifact"), 700);
-      return () => {
-        if (stageTimer.current) clearTimeout(stageTimer.current);
-      };
+    if (charIndex >= currentTab.prompt.length) {
+      const timer = setTimeout(() => setStage("reply"), 120);
+      return () => clearTimeout(timer);
     }
+
+    const timer = setTimeout(() => {
+      setCharIndex((value) => Math.min(value + 1, currentTab.prompt.length));
+    }, TYPE_MS);
+
+    return () => clearTimeout(timer);
+  }, [charIndex, currentTab.prompt.length, displayStage, reducedMotion, started]);
+
+  /* ── reply → artifact ─────────────────────────────────────────────────── */
+  useEffect(() => {
+    if (displayStage !== "reply") return;
+    const timer = setTimeout(() => setStage("artifact"), 700);
+    return () => clearTimeout(timer);
   }, [displayStage]);
 
-  // Auto-advance cycle every 6s.
+  /* ── auto-advance, paused off-screen and under reduced motion ─────────── */
   useEffect(() => {
-    if (autoPaused) return;
+    if (!shouldRotate) return;
 
-    const cycle = () => {
-      const idx = DEMO_TABS.findIndex((t) => t.id === activeTab);
-      const next = DEMO_TABS[(idx + 1) % DEMO_TABS.length].id;
-      setActiveTab(next);
-      setProgress(0);
+    const timer = setTimeout(() => {
+      const index = DEMO_TABS.findIndex((tab) => tab.id === activeTab);
+      const next = DEMO_TABS[(index + 1) % DEMO_TABS.length];
+      setActiveTab(next.id);
       setCharIndex(0);
       setStage("typing");
-    };
+    }, CYCLE_MS);
 
-    advanceTimer.current = setTimeout(cycle, 6000);
-    return () => {
-      if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    };
-  }, [activeTab, autoPaused]);
+    return () => clearTimeout(timer);
+  }, [activeTab, shouldRotate]);
 
-  // Progress bar.
   useEffect(() => {
-    if (autoPaused) return;
-
-    let p = 0;
-    progressTimer.current = setInterval(() => {
-      p = Math.min(p + (100 / (6000 / 50)), 100);
-      setProgress(p);
-    }, 50);
-
     return () => {
-      if (progressTimer.current) clearInterval(progressTimer.current);
+      if (resumeTimer.current) clearTimeout(resumeTimer.current);
     };
-  }, [autoPaused]);
+  }, []);
 
   const selectTab = useCallback((id: TabId) => {
     setActiveTab(id);
     setCharIndex(0);
     setStage("typing");
     setAutoPaused(true);
-    setProgress(0);
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => setAutoPaused(false), 12000);
+
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => {
+      setAutoPaused(false);
+    }, RESUME_AFTER_MS);
   }, []);
+
+  const toggleRotation = useCallback(() => {
+    const next = !rotationPaused;
+    setRotationPaused(next);
+    if (!next) {
+      setAutoPaused(false);
+    }
+  }, [rotationPaused]);
 
   const handleTabKeyDown = useCallback(
-    (e: React.KeyboardEvent, index: number) => {
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        const next = (index + 1) % DEMO_TABS.length;
-        selectTab(DEMO_TABS[next].id);
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        const prev = (index - 1 + DEMO_TABS.length) % DEMO_TABS.length;
-        selectTab(DEMO_TABS[prev].id);
-      } else if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        selectTab(DEMO_TABS[index].id);
+    (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+      let nextIndex = index;
+
+      if (event.key === "ArrowRight") {
+        nextIndex = (index + 1) % DEMO_TABS.length;
+      } else if (event.key === "ArrowLeft") {
+        nextIndex = (index - 1 + DEMO_TABS.length) % DEMO_TABS.length;
+      } else if (event.key === "Home") {
+        nextIndex = 0;
+      } else if (event.key === "End") {
+        nextIndex = DEMO_TABS.length - 1;
+      } else {
+        return;
       }
+
+      event.preventDefault();
+      const nextId = DEMO_TABS[nextIndex].id;
+      selectTab(nextId);
+      requestAnimationFrame(() => {
+        document.getElementById(`demo-tab-${nextId}`)?.focus();
+      });
     },
-    [selectTab]
+    [selectTab],
   );
 
-  useEffect(() => {
-    return () => {
-      if (typingTimer.current) clearInterval(typingTimer.current);
-      if (advanceTimer.current) clearTimeout(advanceTimer.current);
-      if (progressTimer.current) clearInterval(progressTimer.current);
-      if (stageTimer.current) clearTimeout(stageTimer.current);
-    };
-  }, []);
-
-  const visiblePrompt = currentTab?.prompt.slice(0, displayCharIndex) || "";
+  const visiblePrompt = currentTab.prompt.slice(0, displayCharIndex);
   const isActive = (id: TabId) => id === activeTab;
 
   return (
-    <section
+    <motion.section
+      ref={sectionRef}
       id="demo"
       aria-labelledby="demo-heading"
+      onViewportEnter={handleViewportEnter}
+      viewport={{ amount: 0.15 }}
       className="relative isolate overflow-hidden px-4 pb-14 pt-24 sm:px-6 sm:pt-28 lg:px-8 lg:pb-16 lg:pt-32"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
@@ -233,20 +249,20 @@ export default function ProductDemo() {
       </div>
 
       <div className="mx-auto max-w-7xl">
-        <div className="mx-auto max-w-2xl text-center mb-16 lg:mb-20">
+        <div className="mx-auto mb-14 max-w-2xl text-center sm:mb-16 lg:mb-20">
           <h2
             id="demo-heading"
-            className="font-display text-[clamp(2rem,5vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-soft-white"
+            className="text-balance font-display text-[clamp(2rem,5vw,2.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-soft-white"
           >
             See it in action
           </h2>
-          <p className="mt-4 text-night-muted text-lg">
+          <p className="mt-4 text-pretty text-lg text-night-muted">
             Watch Writedown turn notes into finished work — no API key, no
             credit card.
           </p>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:gap-12">
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
           <div className="space-y-3">
             {STEPS.map((step) => {
               const isStepActive = isActive(step.tabId);
@@ -254,67 +270,70 @@ export default function ProductDemo() {
                 <button
                   key={step.number}
                   type="button"
-                  role="tab"
-                  aria-selected={isStepActive}
-                  aria-controls={`demo-panel-${step.tabId}`}
-                  id={`demo-step-${step.tabId}`}
+                  aria-pressed={isStepActive}
+                  aria-controls="demo-panel"
                   onClick={() => selectTab(step.tabId)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      selectTab(step.tabId);
-                    }
-                  }}
-                  tabIndex={0}
-                  className={`flex items-start gap-4 rounded-xl border p-4 transition-all duration-300 ${
+                  className={`flex w-full items-start gap-4 rounded-xl border p-4 text-left outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night ${
                     isStepActive
                       ? "border-accent-lime bg-accent-lime/5 shadow-[0_0_20px_rgba(215,247,91,0.15)]"
                       : "border-night-line/40 bg-night-soft/40 text-night-muted hover:border-night-line/60 hover:text-soft-white"
                   }`}
                 >
-                  <div
-                    className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 ${
+                  <span
+                    className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors duration-300 ${
                       isStepActive
                         ? "bg-accent-lime text-night"
-                        : "bg-night border border-night-line text-night-muted"
+                        : "border border-night-line bg-night text-night-muted"
                     }`}
                   >
                     {step.number}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className={`font-semibold leading-tight ${isStepActive ? "text-soft-white" : "text-night-muted"}`}>
+                  </span>
+                  <span className="min-w-0">
+                    <span
+                      className={`block font-semibold leading-tight ${
+                        isStepActive ? "text-soft-white" : "text-night-muted"
+                      }`}
+                    >
                       {step.title}
-                    </h3>
-                    <p className={`mt-1 text-xs ${isStepActive ? "text-night-muted" : "text-night-muted/70"}`}>
+                    </span>
+                    <span
+                      className={`mt-1 block text-xs ${
+                        isStepActive
+                          ? "text-night-muted"
+                          : "text-night-muted/90"
+                      }`}
+                    >
                       {step.description}
-                    </p>
-                  </div>
+                    </span>
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          <div className="relative flex flex-col h-[520px] lg:h-[600px]">
-            <div className="flex flex-col h-full rounded-xl border border-night-line bg-night-soft shadow-2xl overflow-hidden">
-              <div className="flex items-center gap-2 px-5 py-4 border-b border-night-line bg-night/60 backdrop-blur-sm z-10">
-                {DEMO_TABS.map((tab) => {
-                  const idx = DEMO_TABS.indexOf(tab);
-                  const isSel = isActive(tab.id);
+          <div className="relative flex h-[clamp(440px,80dvh,640px)] flex-col overflow-hidden rounded-xl border border-night-line bg-night-soft shadow-2xl">
+            <div
+              role="tablist"
+              aria-label="Demo examples"
+              className="scrollbar-hide flex items-center gap-2 overflow-x-auto border-b border-night-line bg-night/60 px-4 py-2 backdrop-blur-sm"
+            >
+                {DEMO_TABS.map((tab, index) => {
+                  const isSelected = isActive(tab.id);
                   return (
                     <button
                       key={tab.id}
                       type="button"
                       role="tab"
-                      aria-selected={isSel}
-                      aria-controls={`demo-panel-${tab.id}`}
+                      aria-selected={isSelected}
+                      aria-controls="demo-panel"
                       id={`demo-tab-${tab.id}`}
                       onClick={() => selectTab(tab.id)}
-                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                      tabIndex={tabFocusIndex === idx ? 0 : -1}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                        isSel
+                      onKeyDown={(event) => handleTabKeyDown(event, index)}
+                      tabIndex={tabFocusIndex === index ? 0 : -1}
+                      className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-lime ${
+                        isSelected
                           ? "bg-night text-soft-white shadow-sm"
-                          : "text-night-muted/70 hover:text-soft-white hover:bg-night/40"
+                          : "text-night-muted hover:bg-night/40 hover:text-soft-white"
                       }`}
                     >
                       <SparkleIcon className="h-3 w-3" />
@@ -322,136 +341,154 @@ export default function ProductDemo() {
                     </button>
                   );
                 })}
-              </div>
+            </div>
 
-              <div className="h-1 bg-night-line/30 relative">
-                <motion.div
-                  className="h-full bg-accent-lime"
-                  style={{ width: `${progress}%` }}
-                  transition={{ duration: 0.1 }}
-                />
-                {autoPaused && (
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-accent-lime">
-                    Paused
-                  </span>
+            <div
+              id="demo-panel"
+              role="tabpanel"
+              aria-labelledby={`demo-tab-${activeTab}`}
+              tabIndex={0}
+              className="flex min-h-0 flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-lime"
+            >
+              <div className="relative flex h-10 items-center gap-2 border-b border-night-line/30 px-4">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-night-line/30"
+                >
+                  {shouldRotate && (
+                    <div
+                      key={activeTab}
+                      className="animate-demo-progress h-full origin-left bg-accent-lime"
+                    />
+                  )}
+                </div>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-night-muted">
+                  {reducedMotion
+                    ? "Static demo"
+                    : rotationPaused || autoPaused
+                      ? "Paused"
+                      : "Auto demo"}
+                </span>
+                {!reducedMotion && (
+                  <button
+                    type="button"
+                    onClick={toggleRotation}
+                    aria-pressed={rotationPaused}
+                    aria-label={
+                      rotationPaused
+                        ? "Play the demo automatically"
+                        : "Pause the demo automatically"
+                    }
+                    className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:ring-2 focus-visible:ring-accent-lime"
+                  >
+                    {rotationPaused ? (
+                      <PlayIcon className="h-3 w-3" />
+                    ) : (
+                      <PauseIcon className="h-3 w-3" />
+                    )}
+                    {rotationPaused ? "Play" : "Pause"}
+                  </button>
                 )}
               </div>
 
-              <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                <div aria-live="polite">
-                  {currentTab && (
-                    <>
-                      <div className="flex justify-end">
-                        <motion.div
-                          initial={{ opacity: 0, x: 10 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: 10 }}
-                          className="max-w-[80%] rounded-xl border border-night-line bg-night/40 p-3 text-sm text-night-muted"
-                        >
-                          {visiblePrompt}
-                          {typingDone ? null : (
-                            <span className="ml-1 animate-blink text-accent-lime">▋</span>
-                          )}
-                        </motion.div>
-                      </div>
-
-                      {displayStage !== "typing" && (
-                        <>
-                          <div className="flex justify-start">
-                            <motion.div
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: 10 }}
-                              className="max-w-[80%] rounded-xl border border-night-line/50 bg-night p-3 text-sm text-night-muted/90"
-                            >
-                              {currentTab.reply}
-                            </motion.div>
-                          </div>
-
-                          {displayStage === "artifact" && (
-                            <motion.div
-                              initial={{ opacity: 0, y: 12 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              className="flex justify-center"
-                            >
-                              <div className="w-full max-w-xs rounded-xl border border-night-line bg-night/60 p-4 shadow-lg">
-                                <div className="flex items-center justify-between mb-3">
-                                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-night-muted">
-                                    {currentTab.artifact.label}
-                                  </p>
-                                  <span
-                                    className="px-2 py-0.5 rounded text-[10px] font-semibold bg-night"
-                                    style={{ color: currentTab.artifact.accent }}
-                                  >
-                                    {currentTab.artifact.badge}
-                                  </span>
-                                </div>
-                                <h4 className="font-display font-semibold text-soft-white">
-                                  {currentTab.artifact.title}
-                                </h4>
-                                <p className="mt-1 text-xs text-night-muted">
-                                  {currentTab.artifact.meta}
-                                </p>
-                                <div className="mt-4 flex items-center gap-2">
-                                  <Link
-                                    href="/studio"
-                                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-accent-lime/30 bg-accent-lime/10 px-3 py-2 text-[11px] font-semibold text-accent-lime transition-colors hover:bg-accent-lime/20 focus-visible:ring-2 focus-visible:ring-accent-lime"
-                                  >
-                                    Open in studio
-                                    <ArrowRightIcon className="h-3 w-3" />
-                                  </Link>
-                                  <span className="ml-auto text-[10px] text-night-muted/60">
-                                    Preview
-                                  </span>
-                                </div>
-                              </div>
-                            </motion.div>
-                          )}
-                        </>
+              <div className="flex-1 overflow-y-auto p-5">
+                <div className="space-y-4">
+                  <div className="flex justify-end">
+                    <div className="max-w-[85%] rounded-xl border border-night-line bg-night/40 p-3 text-sm text-night-muted">
+                      {visiblePrompt}
+                      {typingDone ? null : (
+                        <span className="animate-blink ml-1 text-accent-lime">
+                          ▋
+                        </span>
                       )}
-                    </>
+                    </div>
+                  </div>
+
+                  {displayStage !== "typing" && (
+                    <div className="animate-fade-up flex justify-start">
+                      <div className="max-w-[85%] rounded-xl border border-night-line/50 bg-night p-3 text-sm text-night-muted">
+                        {currentTab.reply}
+                      </div>
+                    </div>
+                  )}
+
+                  {displayStage === "artifact" && (
+                    <div className="animate-fade-up flex justify-center">
+                      <div className="w-full max-w-xs rounded-xl border border-night-line bg-night/60 p-4 shadow-lg">
+                        <div className="mb-3 flex items-center justify-between">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-night-muted">
+                            {currentTab.artifact.label}
+                          </p>
+                          <span
+                            className="rounded bg-night px-2 py-0.5 text-[10px] font-semibold"
+                            style={{ color: currentTab.artifact.accent }}
+                          >
+                            {currentTab.artifact.badge}
+                          </span>
+                        </div>
+                        <h3 className="font-display font-semibold text-soft-white">
+                          {currentTab.artifact.title}
+                        </h3>
+                        <p className="mt-1 text-xs text-night-muted">
+                          {currentTab.artifact.meta}
+                        </p>
+                        <div className="mt-4 flex items-center gap-2">
+                          <Link
+                            href="/studio"
+                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-accent-lime/30 bg-accent-lime/10 px-3 py-2 text-[11px] font-semibold text-accent-lime outline-none transition-colors hover:bg-accent-lime/20 focus-visible:ring-2 focus-visible:ring-accent-lime"
+                          >
+                            Open in studio
+                            <ArrowRightIcon className="h-3 w-3" />
+                          </Link>
+                          <span className="ml-auto text-[10px] text-night-muted">
+                            Preview
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   )}
                 </div>
+              </div>
 
-                <div className="border-t border-night-line/40 bg-night p-4">
-                  <div className="flex items-center gap-2 rounded-xl border border-night-line bg-night/40 px-3 py-2">
-                    <input
-                      type="text"
-                      placeholder="Ask your agent about your material…"
-                      readOnly
-                      className="bg-transparent border-none outline-none text-sm text-soft-white w-full"
-                      aria-label="Mock chat input — demo only, not interactive"
-                    />
-                    <button
-                      aria-label="Send — demo only, not interactive"
-                      disabled
-                      className="p-1.5 text-night-muted/50 disabled:opacity-50"
-                    >
-                      <ChevronDownIcon className="h-3 w-3" />
-                    </button>
-                  </div>
-                  <p className="mt-2 text-[10px] text-night-muted/60">
-                    Demo preview — messages are simulated, not live.
-                  </p>
+              <div className="shrink-0 border-t border-night-line/40 bg-night p-4">
+                <div className="flex items-center gap-2 rounded-xl border border-night-line bg-night/40 px-3 py-2">
+                  <input
+                    type="text"
+                    placeholder="Ask your agent about your material…"
+                    readOnly
+                    className="min-h-10 w-full rounded-md border-none bg-transparent text-sm text-soft-white outline-none placeholder:text-night-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-lime"
+                    aria-label="Mock chat input — demo only, not interactive"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Send — demo only, not interactive"
+                    disabled
+                    className="inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 text-night-muted/70 disabled:opacity-50"
+                  >
+                    <SendIcon className="h-3.5 w-3.5" />
+                  </button>
                 </div>
+                <p className="mt-2 text-[10px] text-night-muted">
+                  Demo preview — messages are simulated, not live.
+                </p>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-16 flex flex-col items-center justify-center gap-3 rounded-2xl border border-accent-lime/30 bg-accent-lime/5 px-6 py-8 lg:px-10 lg:py-12 text-center">
-            <p className="text-sm font-semibold text-night-muted/70 uppercase tracking-wider">
-              Mock demo — simulated workflow
-            </p>
-            <Link
-              href="/studio"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-lime px-8 py-3.5 text-sm font-semibold text-night shadow-[0_18px_50px_-22px_rgba(215,247,91,0.7)] transition-all hover:-translate-y-0.5 hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night"
-            >
-              Open the real studio — free
-              <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-            </Link>
-          </div>
+        <div className="mt-14 flex flex-col items-center justify-center gap-3 rounded-2xl border border-accent-lime/30 bg-accent-lime/5 px-6 py-8 text-center sm:mt-16 lg:px-10 lg:py-12">
+          <p className="text-xs font-semibold uppercase tracking-wider text-night-muted">
+            Mock demo — simulated workflow
+          </p>
+          <Link
+            href="/studio"
+            className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-lime px-8 py-3.5 text-sm font-semibold text-night shadow-[0_18px_50px_-22px_rgba(215,247,91,0.7)] outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_26px_70px_-20px_rgba(215,247,91,0.55)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:hover:translate-y-0"
+          >
+            Open the real studio — free
+            <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </Link>
+        </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

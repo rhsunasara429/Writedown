@@ -1,8 +1,6 @@
-"use client";
-
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import SectionHeading from "@/components/landing/SectionHeading";
+import Reveal from "@/components/landing/Reveal";
 import {
   AgentFactoryIcon,
   AiIncludedIcon,
@@ -47,8 +45,6 @@ const WHY_FREE = [
 ] as const;
 
 export default function Pricing() {
-  const reducedMotion = useReducedMotion();
-
   return (
     <section
       id="pricing"
@@ -58,22 +54,21 @@ export default function Pricing() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="landing-grid absolute inset-0 opacity-[0.12]" />
         <div className="absolute inset-0 bg-radial-[ellipse_at_50%_0%] from-accent-lime/[0.08] via-transparent to-transparent" />
-        <div className="absolute left-1/2 top-10 h-72 w-[560px] -translate-x-1/2 rounded-full bg-accent-indigo/10 blur-[120px]" />
+        <div className="absolute left-1/2 top-10 h-72 w-[560px] max-w-full -translate-x-1/2 rounded-full bg-accent-indigo/10 blur-[120px]" />
       </div>
 
       <div className="mx-auto max-w-7xl">
-        <SectionHeading
-          id="pricing-heading"
-          eyebrow="Pricing"
-          title="Free while it's in beta"
-          description="One plan with everything included. No credit card, no trial timer, no upgrade prompt."
-        />
+        <Reveal>
+          <SectionHeading
+            id="pricing-heading"
+            eyebrow="Pricing"
+            title="Free while it's in beta"
+            description="One plan with everything included. No credit card, no trial timer, no upgrade prompt."
+          />
+        </Reveal>
 
-        <motion.div
-          initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-          whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+        <Reveal
+          delay={0.06}
           className="mx-auto mt-16 grid max-w-5xl gap-6 lg:mt-20 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start"
         >
           <article
@@ -107,7 +102,7 @@ export default function Pricing() {
                 <span className="pb-1 text-sm text-night-muted">one plan</span>
               </p>
 
-              <p className="mt-3 text-sm leading-relaxed text-night-muted">
+              <p className="mt-3 text-pretty text-sm leading-relaxed text-night-muted">
                 Everything included while Writedown is in beta.
               </p>
 
@@ -120,7 +115,7 @@ export default function Pricing() {
                         <CheckIcon className="h-3 w-3" />
                       </span>
                       <span className="flex items-start gap-2 text-sm leading-relaxed text-soft-white/90">
-                        <Icon className="mt-0.5 hidden h-4 w-4 shrink-0 text-night-muted/70 sm:block" />
+                        <Icon className="mt-0.5 hidden h-4 w-4 shrink-0 text-night-muted sm:block" />
                         {feature.text}
                       </span>
                     </li>
@@ -130,21 +125,22 @@ export default function Pricing() {
 
               <div className="mt-8 rounded-xl border border-night-line/50 bg-night/40 px-4 py-3">
                 <p className="text-xs leading-relaxed text-night-muted">
-                  Free while in beta. Fair use applies so the studio stays fast for everyone.
+                  Free while in beta. Fair use applies so the studio stays fast
+                  for everyone.
                 </p>
               </div>
 
               <div className="mt-8 flex flex-col gap-3">
                 <Link
                   href="/studio"
-                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-accent-lime px-6 py-3.5 text-sm font-semibold text-night shadow-[0_18px_50px_-22px_rgba(215,247,91,0.7)] outline-none transition-all hover:-translate-y-0.5 hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night"
+                  className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-lime px-6 py-3.5 text-sm font-semibold text-night shadow-[0_18px_50px_-22px_rgba(215,247,91,0.7)] outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_26px_70px_-20px_rgba(215,247,91,0.55)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:hover:translate-y-0"
                 >
                   Start free — open the studio
                   <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex items-center justify-center rounded-xl border border-night-line bg-night-soft/40 px-6 py-3 text-sm font-medium text-night-muted outline-none transition-colors hover:border-night-muted/60 hover:text-soft-white focus-visible:ring-2 focus-visible:ring-accent-lime"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-night-line bg-night-soft/40 px-6 py-3 text-sm font-medium text-night-muted outline-none transition-colors hover:border-night-muted/60 hover:text-soft-white focus-visible:ring-2 focus-visible:ring-accent-lime"
                 >
                   Already have an account? Sign in
                 </Link>
@@ -162,9 +158,9 @@ export default function Pricing() {
             >
               Why free?
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-night-muted">
-              Writedown is in beta and built for students, so the core studio is open while we
-              learn what to build next.
+            <p className="mt-2 text-pretty text-sm leading-relaxed text-night-muted">
+              Writedown is in beta and built for students, so the core studio is
+              open while we learn what to build next.
             </p>
 
             <ul className="mt-6 space-y-5">
@@ -176,20 +172,24 @@ export default function Pricing() {
                       <Icon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-soft-white">{item.title}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-night-muted">{item.body}</p>
+                      <p className="text-sm font-semibold text-soft-white">
+                        {item.title}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-night-muted">
+                        {item.body}
+                      </p>
                     </div>
                   </li>
                 );
               })}
             </ul>
 
-            <p className="mt-6 border-t border-night-line/40 pt-4 text-xs leading-relaxed text-night-muted/80">
-              No credit card, no trial countdown. Fair use keeps the studio responsive for
-              everyone.
+            <p className="mt-6 border-t border-night-line/40 pt-4 text-xs leading-relaxed text-night-muted">
+              No credit card, no trial countdown. Fair use keeps the studio
+              responsive for everyone.
             </p>
           </aside>
-        </motion.div>
+        </Reveal>
       </div>
     </section>
   );

@@ -46,7 +46,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
   if (!isLink(link)) {
     return (
       <li>
-        <span className="text-sm text-night-muted/60">
+        <span className="text-sm text-night-muted">
           {link.label}{" "}
           <span className="text-xs">(coming soon)</span>
         </span>
@@ -56,7 +56,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
 
   const isAnchor = link.href.startsWith("#");
   const baseClass =
-    "text-sm text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:rounded focus-visible:ring-2 focus-visible:ring-accent-lime";
+    "inline-flex min-h-10 min-w-10 items-center px-2 -mx-2 text-sm text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:rounded focus-visible:ring-2 focus-visible:ring-accent-lime";
 
   if (isAnchor) {
     return (
@@ -100,7 +100,7 @@ export default function SiteFooter() {
           <div className="col-span-2 md:col-span-1">
             <Link
               href="/"
-              className="inline-block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent-lime"
+              className="inline-flex min-h-10 items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent-lime"
               aria-label="Writedown — go to homepage"
             >
               <Brand
@@ -117,7 +117,7 @@ export default function SiteFooter() {
             {contactEmail && (
               <a
                 href={`mailto:${contactEmail}`}
-                className="mt-5 inline-flex items-center gap-2 text-sm text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:rounded focus-visible:ring-2 focus-visible:ring-accent-lime"
+                className="mt-5 inline-flex min-h-10 items-center gap-2 text-sm text-night-muted outline-none transition-colors hover:text-soft-white focus-visible:rounded focus-visible:ring-2 focus-visible:ring-accent-lime"
               >
                 <MailIcon className="h-4 w-4 shrink-0" />
                 {contactEmail}
@@ -128,7 +128,7 @@ export default function SiteFooter() {
           {/* Nav columns */}
           {COLUMNS.map(({ heading, links }) => (
             <div key={heading}>
-              <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-night-muted/70">
+              <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-night-muted">
                 {heading}
               </h3>
               <ul className="space-y-3" role="list">
@@ -141,19 +141,19 @@ export default function SiteFooter() {
 
           {/* Legal / Contact column */}
           <div>
-            <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-night-muted/70">
+            <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-night-muted">
               Legal
             </h3>
             <ul className="space-y-3" role="list">
               {/* Privacy & Terms — pages don't exist yet, shown as coming soon */}
               <li>
-                <span className="text-sm text-night-muted/60">
+                <span className="text-sm text-night-muted">
                   Privacy policy{" "}
                   <span className="text-xs">(coming soon)</span>
                 </span>
               </li>
               <li>
-                <span className="text-sm text-night-muted/60">
+                <span className="text-sm text-night-muted">
                   Terms of service{" "}
                   <span className="text-xs">(coming soon)</span>
                 </span>
@@ -165,16 +165,12 @@ export default function SiteFooter() {
 
       {/* Bottom row */}
       <div className="border-t border-night-line/40">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-night-muted/60 sm:flex-row sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-night-muted sm:flex-row sm:px-6 lg:px-8">
           <p>
             &copy; {new Date().getFullYear()} Writedown. All rights reserved.
           </p>
           <p className="flex items-center gap-1.5">
-            <span
-              role="img"
-              aria-label="graduation cap"
-              className="text-base"
-            >
+            <span aria-hidden="true" className="text-base">
               🎓
             </span>
             Built for students, by people who survived finals.

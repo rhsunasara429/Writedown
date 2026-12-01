@@ -1,6 +1,7 @@
 import SiteHeader from "@/components/landing/SiteHeader";
 import SiteFooter from "@/components/landing/SiteFooter";
 import SectionHeading from "@/components/landing/SectionHeading";
+import Reveal from "@/components/landing/Reveal";
 import Hero from "@/components/landing/Hero";
 import FileStrip from "@/components/landing/FileStrip";
 import ProductDemo from "@/components/landing/ProductDemo";
@@ -53,12 +54,16 @@ export default function MarketingPage() {
           className="border-t border-night-line/40 px-4 py-24 sm:px-6 lg:px-8"
         >
           <div className="mx-auto max-w-7xl">
-            <SectionHeading
-              id="faq-heading"
-              eyebrow="FAQ"
-              title="Questions? We've got answers."
-            />
-            <FAQ />
+            <Reveal>
+              <SectionHeading
+                id="faq-heading"
+                eyebrow="FAQ"
+                title="Questions? We've got answers."
+              />
+            </Reveal>
+            <Reveal delay={0.06}>
+              <FAQ />
+            </Reveal>
           </div>
         </section>
 

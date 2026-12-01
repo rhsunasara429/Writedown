@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import SectionHeading from "@/components/landing/SectionHeading";
 import Link from "next/link";
+import SectionHeading from "@/components/landing/SectionHeading";
+import Reveal from "@/components/landing/Reveal";
 import {
   SlidesIcon,
   ReportIcon,
@@ -78,39 +78,13 @@ const FILTERS = [
   { id: "research", label: "Research" },
 ] as const;
 
-function TemplateCard({
-  t,
-  hidden,
-  className = "",
-}: {
-  t: Template;
-  hidden: boolean;
-  className?: string;
-}) {
-  const reducedMotion = useReducedMotion();
+function TemplateCard({ t }: { t: Template }) {
   const Icon = t.icon;
 
-  const base =
-    "relative flex flex-col rounded-2xl border p-5 sm:p-6 outline-none transition-colors duration-300";
-  const classes = hidden
-    ? `${base} opacity-60 border-night-line/30 bg-night/40`
-    : `${base} border-night-line/50 bg-night-soft/60 group-hover:border-night-line/70 group-hover:bg-night-soft/80 ${className}`;
-
   return (
-    <motion.div
-      whileHover={
-        reducedMotion
-          ? undefined
-          : {
-              y: -4,
-              boxShadow: `0 24px 40px -12px color-mix(in srgb, ${t.accent} 30%, transparent)`,
-            }
-      }
-      whileTap={{ scale: 0.98 }}
-      className={classes}
-    >
+    <article className="group relative flex h-full flex-col rounded-2xl border border-night-line/50 bg-night-soft/60 p-5 transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out hover:-translate-y-1 hover:border-night-line/70 hover:bg-night-soft/80 hover:shadow-[0_24px_40px_-16px_rgba(124,109,255,0.35)] motion-reduce:hover:translate-y-0 sm:p-6">
       <span
-        className="flex h-9 w-9 items-center justify-center rounded-xl border mb-3 flex-shrink-0"
+        className="mb-3 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border"
         style={{ borderColor: t.accent, color: t.accent }}
       >
         <Icon className="h-5 w-5" />
@@ -127,27 +101,32 @@ function TemplateCard({
       <p className="mt-2 text-sm leading-relaxed text-night-muted">
         {t.description}
       </p>
-      <div className="mt-auto pt-5 border-t border-night-line/40">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-night-muted/60">
+      <div className="mt-auto border-t border-night-line/40 pt-5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-night-muted">
           Sample prompt
         </p>
-        <p className="mt-1 text-sm leading-relaxed text-soft-white/90 italic">
+        <p className="mt-1 text-sm italic leading-relaxed text-soft-white/90">
           {t.samplePrompt}
         </p>
       </div>
       <Link
         href="/studio"
-        className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg border border-accent-lime/30 bg-accent-lime/10 px-3 py-2 text-[11px] font-semibold text-accent-lime transition-colors hover:bg-accent-lime/20 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-1"
+        className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-accent-lime/30 bg-accent-lime/10 px-3 py-2 text-[11px] font-semibold text-accent-lime outline-none transition-colors hover:bg-accent-lime/20 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night-soft"
       >
         Try this in the studio
         <ArrowRightIcon className="h-3 w-3" />
       </Link>
-    </motion.div>
+    </article>
   );
 }
 
 export default function Templates() {
   const [activeFilter, setActiveFilter] = useState<Category | "all">("all");
+
+  const visibleTemplates =
+    activeFilter === "all"
+      ? TEMPLATES
+      : TEMPLATES.filter((template) => template.category === activeFilter);
 
   return (
     <section
@@ -161,65 +140,73 @@ export default function Templates() {
       </div>
 
       <div className="mx-auto max-w-7xl">
-        <SectionHeading
-          id="templates-heading"
-          eyebrow="Templates"
-          title="Start with a proven format"
-          description="Pick a proven format and open it in the studio — lecture notes to decks, assignments to reports, and more."
-        />
+        <Reveal>
+          <SectionHeading
+            id="templates-heading"
+            eyebrow="Templates"
+            title="Start with a proven format"
+            description="Pick a proven format and open it in the studio — lecture notes to decks, assignments to reports, and more."
+          />
+        </Reveal>
 
-        <div className="mt-16 lg:mt-20">
+        <Reveal delay={0.06} className="mt-16 lg:mt-20">
           <div
-            className="flex flex-wrap gap-2 mb-10 lg:mb-16"
-            role="tablist"
-            aria-label="Template categories"
+            className="mb-8 flex flex-wrap gap-2 lg:mb-12"
+            role="group"
+            aria-label="Filter templates by category"
           >
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                role="tab"
-                aria-selected={activeFilter === f.id}
-                onClick={() => setActiveFilter(f.id)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium outline-none transition-colors ${
-                  activeFilter === f.id
-                    ? "bg-accent-lime text-night shadow-[0_0_20px_rgba(215,247,91,0.25)]"
-                    : "text-night-muted/60 hover:text-soft-white hover:bg-night/40 focus-visible:ring-2 focus-visible:ring-accent-lime"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+            {FILTERS.map((filter) => {
+              const selected = activeFilter === filter.id;
+              return (
+                <button
+                  key={filter.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setActiveFilter(filter.id)}
+                  className={`inline-flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-lime ${
+                    selected
+                      ? "bg-accent-lime text-night shadow-[0_0_20px_rgba(215,247,91,0.25)]"
+                      : "text-night-muted hover:bg-night/40 hover:text-soft-white"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Mobile: horizontal scroll row. Cards stay visible and reachable. */}
-          <div className="relative mb-4">
-            <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-3">
-              {TEMPLATES.map((t) => (
-                <TemplateCard
-                  key={t.id}
-                  t={t}
-                  hidden={activeFilter !== "all" && t.category !== activeFilter}
-                  className="shrink-0 w-[min(300px,100%)]"
-                />
+          <p className="sr-only" aria-live="polite">
+            {visibleTemplates.length} of {TEMPLATES.length} templates shown.
+          </p>
+
+          {/* Mobile: horizontal snap row. Cards stay static so every card is
+              readable and focusable before it scrolls into view. */}
+          <div className="relative lg:hidden">
+            <div className="scrollbar-hide -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3">
+              {visibleTemplates.map((template) => (
+                <div
+                  key={template.id}
+                  className="w-[min(300px,100%)] shrink-0 snap-start"
+                >
+                  <TemplateCard t={template} />
+                </div>
               ))}
             </div>
             <div
-              className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-r from-night via-night to-transparent pointer-events-none sm:hidden"
               aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-r from-night via-night/80 to-transparent"
             />
           </div>
 
           {/* Desktop: two-column grid. */}
-          <div className="hidden lg:block grid grid-cols-2 gap-8 lg:gap-10">
-            {TEMPLATES.map((t) => (
-              <TemplateCard
-                key={t.id}
-                t={t}
-                hidden={activeFilter !== "all" && t.category !== activeFilter}
-              />
+          <div className="hidden grid-cols-2 gap-8 lg:grid lg:gap-10">
+            {visibleTemplates.map((template, index) => (
+              <Reveal key={template.id} delay={index * 0.05}>
+                <TemplateCard t={template} />
+              </Reveal>
             ))}
           </div>
-        </div>
+        </Reveal>
       </div>
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">

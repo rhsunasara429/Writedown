@@ -112,6 +112,23 @@ export function ChevronLeftIcon({ className = "h-4 w-4" }: IconProps) {
   );
 }
 
+export function PlayIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+    </svg>
+  );
+}
+
+export function PauseIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <rect x="7" y="5" width="3.5" height="14" rx="1" />
+      <rect x="13.5" y="5" width="3.5" height="14" rx="1" />
+    </svg>
+  );
+}
+
 export function NotesIcon({ className = "h-4 w-4" }: IconProps) {
   return (
     <svg {...stroke(className, 1.9)}>

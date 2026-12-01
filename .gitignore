@@ -51,3 +51,4 @@ preview*.log
 e2e-*.png
 e2e-*.pptx
 worker-img.jpg
+qa-artifacts/

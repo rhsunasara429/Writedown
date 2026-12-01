@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import MotionProvider from "@/components/landing/MotionProvider";
 
 export default function MarketingLayout({
   children,
@@ -6,6 +7,8 @@ export default function MarketingLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="landing min-h-dvh bg-night text-soft-white">{children}</div>
+    <MotionProvider>
+      <div className="landing min-h-dvh bg-night text-soft-white">{children}</div>
+    </MotionProvider>
   );
 }

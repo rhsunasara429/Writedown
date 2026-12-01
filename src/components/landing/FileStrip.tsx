@@ -1,6 +1,3 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
 import {
   FilePdfIcon,
   FileDocxIcon,
@@ -23,9 +20,7 @@ function Chip({ type }: { type: ChipType }) {
   const Icon = chipIcons[type];
   const label = type.toUpperCase();
   return (
-    <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-accent-lime/30 bg-accent-lime/10 px-2.5 py-1.5 text-xs font-medium text-accent-lime transition-colors hover:bg-accent-lime/20"
-    >
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-lime/30 bg-accent-lime/10 px-2.5 py-1.5 text-xs font-medium text-accent-lime">
       <Icon className="h-3.5 w-3.5 shrink-0" />
       <span>{label}</span>
     </span>
@@ -34,11 +29,11 @@ function Chip({ type }: { type: ChipType }) {
 
 function ChipGroup({ title, chips }: { title: string; chips: ChipType[] }) {
   return (
-    <div className="flex items-center gap-3 whitespace-nowrap">
-      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-night-muted shrink-0">
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.1em] text-night-muted">
         {title}
       </span>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {chips.map((type) => (
           <Chip key={type} type={type} />
         ))}
@@ -48,8 +43,6 @@ function ChipGroup({ title, chips }: { title: string; chips: ChipType[] }) {
 }
 
 export default function FileStrip() {
-  const reducedMotion = useReducedMotion();
-
   const bringChips: ChipType[] = ["pdf", "docx", "txt", "md"];
   const leaveChips: ChipType[] = ["pptx", "docx"];
 
@@ -60,35 +53,49 @@ export default function FileStrip() {
     </>
   );
 
-  return (
-    <section className="py-14 bg-night-soft border-t border-night-line/50 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        {reducedMotion ? (
-          /* Static wrapped list for reduced-motion users, at every size. */
-          <div className="flex flex-col gap-8 sm:max-w-2xl">
-            {trackContent}
-          </div>
-        ) : (
-          <>
-            {/* Slow marquee on desktop. */}
-            <div className="relative hidden overflow-hidden sm:flex">
-              <motion.div
-                initial={{ x: "0%" }}
-                animate={{ x: "-50%" }}
-                transition={{ duration: 28, repeat: Infinity, ease: "linear" }}
-                className="flex items-center gap-10 whitespace-nowrap"
-              >
-                {trackContent}
-                {trackContent}
-              </motion.div>
-            </div>
+  // Two identical halves. Each half is wider than the widest container, so
+  // translating by -50% loops seamlessly even on a 1920px display.
+  const marqueeHalf = (
+    <div className="flex shrink-0 items-center gap-10 pr-10">
+      {trackContent}
+      {trackContent}
+    </div>
+  );
 
-            {/* Static wrapped list on mobile. */}
-            <div className="flex flex-col gap-8 sm:hidden">
-              {trackContent}
-            </div>
-          </>
-        )}
+  return (
+    <section
+      aria-labelledby="file-strip-heading"
+      className="border-t border-night-line/50 bg-night-soft px-4 py-14 sm:px-6 lg:px-8"
+    >
+      <h2 id="file-strip-heading" className="sr-only">
+        Supported file formats
+      </h2>
+
+      <div className="mx-auto max-w-7xl">
+        <p className="sr-only">
+          Bring PDF, DOCX, TXT, or Markdown files. Leave with PPTX slide decks
+          and DOCX reports.
+        </p>
+
+        {/*
+         * Desktop ambient marquee. It is purely decorative, so it is hidden
+         * from assistive tech; the static list below carries the meaning.
+         * Under reduced motion the marquee disappears and the static list
+         * takes over at every size.
+         */}
+        <div
+          aria-hidden="true"
+          className="relative hidden overflow-hidden motion-safe:sm:flex"
+        >
+          <div className="animate-landing-marquee flex w-max [will-change:transform]">
+            {marqueeHalf}
+            {marqueeHalf}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-6 motion-safe:sm:hidden">
+          {trackContent}
+        </div>
       </div>
     </section>
   );
