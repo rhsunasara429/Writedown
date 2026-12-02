@@ -9,7 +9,7 @@ export const FAQ_ITEMS: readonly FAQItem[] = [
     id: "free",
     question: "Is Writedown really free?",
     answer:
-      "Yes — while Writedown is in beta, the core studio is free. One plan, everything included, no credit card and no trial timer. Fair use applies so the studio stays fast for everyone, and we may introduce paid plans after beta.",
+      "Yes — WriteDown is completely free for students. There is no subscription fee, no credit card, and no trial timer. Fair use applies so the studio stays fast for everyone, and we may introduce paid plans after beta.",
   },
   {
     id: "key",
@@ -18,39 +18,27 @@ export const FAQ_ITEMS: readonly FAQItem[] = [
       "No. AI is included through the studio, so there is no API key to set up and no credit card to sign up. Power users can optionally connect their own Gemini key in settings for extra capacity.",
   },
   {
-    id: "uploads",
-    question: "What can I upload?",
+    id: "skills",
+    question: "Which skills can I build agents with?",
     answer:
-      "PDF, Word (DOCX), plain text, and Markdown files. Upload your lecture notes, readings, or drafts and let agents work from your material.",
+      "Four: PPT Builder, Report Builder, Study Assistant, and Research Assistant. You pick a skill when you describe the agent you want, and you can change the skills on any agent afterwards.",
   },
   {
     id: "output",
-    question: "What do I get back?",
+    question: "What can my agents work from, and what do I get back?",
     answer:
-      "Finished work you can download: slide decks as PPTX, reports as DOCX, and researched answers with sources you can cite — built by agents from your uploaded files.",
+      "Upload PDF, Word (DOCX), text, or Markdown files and your agents work from that material. You get finished work back: slide decks as PPTX, reports as DOCX, and researched answers with sources you can cite.",
   },
   {
     id: "agents",
     question: "How are agents different from a chatbot?",
     answer:
-      "A chatbot gives you a blank box and text replies. Writedown agents run in a persistent workspace: they read your files, build decks and reports, and keep your history, files, and agents in one place.",
+      "A chatbot gives you a blank box and text replies. A WriteDown agent is built around a skill and your own instructions, so you can hand it the same kind of task again and get a consistent, ready-to-use output.",
   },
   {
     id: "private",
     question: "Is my work private?",
     answer:
       "Your workspace is private to your account and you can export your data at any time. Uploaded material is processed by AI to produce the work you request; we do not sell your files or your work.",
-  },
-  {
-    id: "phone",
-    question: "Does it work on my phone?",
-    answer:
-      "Yes — Writedown is mobile-responsive, so you can read, review, and export work on your phone. Building agents and editing decks is easiest on a desktop.",
-  },
-  {
-    id: "catch",
-    question: "What is the catch — fair use?",
-    answer:
-      "No catch while in beta: it is free, with no API key and no credit card. Fair use limits keep the studio responsive for everyone, and heavy automated use may be rate limited.",
   },
 ] as const

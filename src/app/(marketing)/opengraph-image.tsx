@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og"
 
-export const alt = "Writedown — Turn notes into decks, reports, and research with AI agents"
+export const alt = "Writedown — Build your own AI agents for academic tasks"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -67,7 +67,7 @@ export default function Image() {
           }}
         >
           <div style={{ fontSize: "56px", fontWeight: 700, marginBottom: "0.2em" }}>
-            Notes in.
+            Build your own
           </div>
           <div
             style={{
@@ -78,12 +78,12 @@ export default function Image() {
               marginBottom: "0.2em",
             }}
           >
-            Ready-to-submit
+            AI agents.
           </div>
-          <div style={{ fontSize: "56px", fontWeight: 700 }}>work out.</div>
+          <div style={{ fontSize: "56px", fontWeight: 700 }}>Academic work, handled.</div>
         </div>
 
-        {/* Artifact chips */}
+        {/* Skill chips */}
         <div
           style={{
             display: "flex",
@@ -94,22 +94,28 @@ export default function Image() {
           }}
         >
           <Chip
-            label="PPTX"
+            label="PPT Builder"
             color="#d7f75b"
             bg="#101018"
             borderColor="#d7f75b"
           />
           <Chip
-            label="DOCX"
+            label="Report Builder"
             color="#7c6dff"
             bg="#101018"
             borderColor="#7c6dff"
           />
           <Chip
-            label="Research"
-            color="#d7f75b"
+            label="Study Assistant"
+            color="#bcd8ff"
             bg="#101018"
-            borderColor="#d7f75b"
+            borderColor="#bcd8ff"
+          />
+          <Chip
+            label="Research Assistant"
+            color="#ff7a59"
+            bg="#101018"
+            borderColor="#ff7a59"
           />
         </div>
 
@@ -154,13 +160,13 @@ function Chip({
         border: `2px solid ${borderColor}`,
         borderRadius: "12px",
         padding: "0.75rem 1.5rem",
-        fontSize: "20px",
-        fontWeight: 600,
-        color: color,
-        whiteSpace: "nowrap",
-      }}
-    >
-      {label}
-    </div>
+      fontSize: "18px",
+      fontWeight: 600,
+      color: color,
+      whiteSpace: "nowrap",
+    }}
+  >
+    {label}
+  </div>
   )
 }

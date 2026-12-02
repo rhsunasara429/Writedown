@@ -1,131 +1,61 @@
+import Link from "next/link";
 import SectionHeading from "@/components/landing/SectionHeading";
 import Reveal from "@/components/landing/Reveal";
 import {
-  FilePdfIcon,
-  FileDocxIcon,
-  FileTxtIcon,
-  FileMdIcon,
-  FilePptxIcon,
-  GlobeIcon,
+  AgentFactoryIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  NotesIcon,
+  PencilIcon,
+  SendIcon,
 } from "@/components/Icons";
 
-type ChipDef = {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  accent: string;
-};
-
 type Step = {
-  number: number;
+  number: string;
   title: string;
   body: string;
-  example?: string;
-  chips?: ChipDef[];
+  icon: React.ComponentType<{ className?: string }>;
 };
 
 const STEPS: Step[] = [
   {
-    number: 1,
-    title: "Describe the agent you need",
-    body:
-      "Say what you want in plain English — no prompt engineering needed. Writedown designs the agent's name, instructions, and skills from your request.",
-    example: "“Make a 10-slide deck on DBMS normalization from my lecture notes.”",
+    number: "01",
+    title: "Choose a skill",
+    body: "Start with one of the skills available on WriteDown.",
+    icon: AgentFactoryIcon,
   },
   {
-    number: 2,
-    title: "Upload your notes or start from a prompt",
-    body:
-      "Add PDF, Word, text, or Markdown files so the agent works from your material — or begin from a prompt if you don't have files yet.",
-    chips: [
-      { label: "PDF", icon: FilePdfIcon, accent: "#d7f75b" },
-      { label: "DOCX", icon: FileDocxIcon, accent: "#d7f75b" },
-      { label: "TXT", icon: FileTxtIcon, accent: "#d7f75b" },
-      { label: "MD", icon: FileMdIcon, accent: "#d7f75b" },
-    ],
+    number: "02",
+    title: "Describe what you need",
+    body: "Explain what you want your agent to do in your own words.",
+    icon: NotesIcon,
   },
   {
-    number: 3,
-    title: "Download finished work",
-    body:
-      "Get PPTX decks with speaker notes, DOCX reports with structured sections, and researched answers with sources you can cite.",
-    chips: [
-      { label: "PPTX", icon: FilePptxIcon, accent: "#d7f75b" },
-      { label: "DOCX", icon: FileDocxIcon, accent: "#7c6dff" },
-      { label: "RESEARCH", icon: GlobeIcon, accent: "#ff7a59" },
-    ],
+    number: "03",
+    title: "Customize your agent",
+    body: "Personalize its instructions, preferences, and behaviour.",
+    icon: PencilIcon,
+  },
+  {
+    number: "04",
+    title: "Give it a task",
+    body: "Whenever you need help, give your agent a task and let it work.",
+    icon: SendIcon,
+  },
+  {
+    number: "05",
+    title: "Get your result",
+    body: "Receive a ready-to-use output for your academic work.",
+    icon: CheckIcon,
   },
 ] as const;
-
-function Chip({ label, icon: Icon, accent }: ChipDef) {
-  return (
-    <span
-      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium"
-      style={{ borderColor: accent, color: accent }}
-    >
-      <Icon className="h-3.5 w-3.5 shrink-0" />
-      {label}
-    </span>
-  );
-}
-
-function StepRow({ step, index }: { step: Step; index: number }) {
-  const isLast = index === STEPS.length - 1;
-
-  return (
-    <div
-      className={`relative flex items-start gap-6 px-1 py-12 sm:gap-8 sm:px-4 lg:py-16 ${
-        isLast ? "pb-0" : "border-b border-night-line/40"
-      }`}
-    >
-      <div className="relative mt-0.5 h-12 w-12 flex-shrink-0">
-        <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full border border-night-line bg-night text-sm font-bold text-soft-white">
-          {step.number}
-        </div>
-        {!isLast && (
-          <div
-            aria-hidden="true"
-            className="absolute bottom-0 left-1/2 top-[1.5rem] hidden w-px bg-accent-indigo/40 lg:block"
-          />
-        )}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <h3 className="text-balance font-display font-semibold leading-tight text-soft-white">
-          {step.title}
-        </h3>
-        <p className="mt-2 text-pretty text-sm leading-relaxed text-night-muted">
-          {step.body}
-        </p>
-
-        {step.example && (
-          <div className="mt-4 rounded-lg border border-night-line/50 bg-night/40 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-night-muted">
-              Example prompt
-            </p>
-            <p className="mt-1 text-sm leading-relaxed text-soft-white">
-              {step.example}
-            </p>
-          </div>
-        )}
-
-        {step.chips && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {step.chips.map((chip) => (
-              <Chip key={chip.label} {...chip} />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
 export default function HowItWorks() {
   return (
     <section
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
-      className="relative isolate overflow-hidden border-t border-night-line/40 px-4 py-24 sm:px-6 sm:py-32 lg:px-8"
+      className="relative isolate overflow-hidden border-t border-night-line/40 px-4 py-24 sm:px-6 sm:py-28 lg:px-8 lg:py-32"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="landing-grid absolute inset-0 opacity-[0.12]" />
@@ -137,22 +67,64 @@ export default function HowItWorks() {
           <SectionHeading
             id="how-it-works-heading"
             eyebrow="How it works"
-            title="Three steps to done"
-            description="Describe what you need, add your material, download finished work."
+            title="From an idea to your own working agent."
+            description="Five steps from picking a skill to a finished output you can use."
           />
         </Reveal>
 
-        <div className="mt-12 sm:mt-16 lg:mt-24">
-          {STEPS.map((step, index) => (
-            <Reveal key={step.number} delay={index * 0.06}>
-              <StepRow step={step} index={index} />
-            </Reveal>
-          ))}
-        </div>
-      </div>
+        <div className="relative mt-14 lg:mt-20">
+          {/* Rail behind the step numbers (desktop) */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-6 top-6 hidden h-px bg-night-line [mask-image:linear-gradient(to_right,black_0%,black_86%,transparent_100%)] lg:block"
+          />
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="landing-dots absolute inset-0 opacity-[0.10]" />
+          <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5 lg:gap-5" role="list">
+            {STEPS.map((step, index) => {
+              const Icon = step.icon;
+              const isLast = index === STEPS.length - 1;
+
+              return (
+                <li key={step.number} className="relative flex h-full flex-col">
+                  {!isLast && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-12 bottom-[-1.5rem] left-6 w-px bg-night-line/50 sm:hidden"
+                    />
+                  )}
+
+                  <Reveal delay={index * 0.06} className="flex h-full flex-col">
+                    <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full border border-night-line bg-night font-display text-sm font-bold tracking-tight text-accent-lime">
+                      {step.number}
+                    </span>
+
+                    <div className="mt-5 flex flex-1 flex-col rounded-2xl border border-night-line/50 bg-night-soft/40 p-5 transition-[transform,border-color,background-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-night-line/80 hover:bg-night-soft/60 motion-reduce:hover:translate-y-0">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-night-line bg-night text-night-muted">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <h3 className="mt-4 font-display text-base font-semibold leading-snug tracking-tight text-soft-white">
+                        {step.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-night-muted">
+                        {step.body}
+                      </p>
+                    </div>
+                  </Reveal>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        <Reveal delay={0.1} className="mt-12 flex justify-center lg:mt-16">
+          <Link
+            href="/studio"
+            className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-lime px-7 py-3.5 text-sm font-semibold text-night shadow-[0_18px_50px_-22px_rgba(215,247,91,0.7)] outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:brightness-105 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:hover:translate-y-0"
+          >
+            Build Your First Agent
+            <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </Link>
+        </Reveal>
       </div>
     </section>
   );

@@ -20,6 +20,7 @@ type Template = {
   category: Category;
   icon: React.ComponentType<{ className?: string }>;
   headline: string;
+  skill: string;
   description: string;
   samplePrompt: string;
   accent: string;
@@ -31,6 +32,7 @@ const TEMPLATES: Template[] = [
     category: "create",
     icon: SlidesIcon,
     headline: "Slide Smith",
+    skill: "PPT Builder",
     description:
       "Turn lecture notes into slide decks and export them as PPTX with speaker notes.",
     samplePrompt:
@@ -39,9 +41,10 @@ const TEMPLATES: Template[] = [
   },
   {
     id: "report-writer",
-    category: "study",
+    category: "create",
     icon: ReportIcon,
     headline: "Report Writer",
+    skill: "Report Builder",
     description:
       "Draft assignments and write-ups as DOCX with structured sections.",
     samplePrompt:
@@ -53,6 +56,7 @@ const TEMPLATES: Template[] = [
     category: "research",
     icon: WebResearchIcon,
     headline: "Research Assistant",
+    skill: "Research Assistant",
     description:
       "Find current sources on the web and get cited summaries for your brief.",
     samplePrompt:
@@ -64,6 +68,7 @@ const TEMPLATES: Template[] = [
     category: "study",
     icon: GraduationCapIcon,
     headline: "Study Coach",
+    skill: "Study Assistant",
     description:
       "Get clear explanations and exam review built from your uploaded material.",
     samplePrompt:
@@ -91,12 +96,12 @@ function TemplateCard({ t }: { t: Template }) {
         <Icon className="h-5 w-5" />
       </span>
       <span
-        className="text-[10px] font-semibold uppercase tracking-[0.16em]"
-        style={{ color: t.accent }}
+        className="inline-flex w-fit items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em]"
+        style={{ borderColor: t.accent, color: t.accent }}
       >
-        {t.category.toUpperCase()}
+        {t.skill}
       </span>
-      <h3 className="mt-1 font-display font-semibold leading-snug text-soft-white">
+      <h3 className="mt-3 font-display font-semibold leading-snug text-soft-white">
         {t.headline}
       </h3>
       <p className="mt-2 text-sm leading-relaxed text-night-muted">
@@ -114,7 +119,7 @@ function TemplateCard({ t }: { t: Template }) {
         href="/studio"
         className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-accent-lime/30 bg-accent-lime/10 px-3 py-2 text-[11px] font-semibold text-accent-lime outline-none transition-colors hover:bg-accent-lime/20 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night-soft"
       >
-        Try this in the studio
+        Use this in the studio
         <ArrowRightIcon className="h-3 w-3" />
       </Link>
     </article>
@@ -145,8 +150,8 @@ export default function Templates() {
           <SectionHeading
             id="templates-heading"
             eyebrow="Templates"
-            title="Start with a proven format"
-            description="Pick a proven format and open it in the studio — lecture notes to decks, assignments to reports, and more."
+            title="Start from a template. Make it your own."
+            description="Every template is a starting point you can adapt in your own words — then personalize the agent it builds."
           />
         </Reveal>
 

@@ -3,16 +3,14 @@ import SiteFooter from "@/components/landing/SiteFooter";
 import SectionHeading from "@/components/landing/SectionHeading";
 import Reveal from "@/components/landing/Reveal";
 import Hero from "@/components/landing/Hero";
-import FileStrip from "@/components/landing/FileStrip";
-import ProductDemo from "@/components/landing/ProductDemo";
-import FeatureBento from "@/components/landing/FeatureBento";
+import Idea from "@/components/landing/Idea";
+import SkillsShowcase from "@/components/landing/SkillsShowcase";
 import HowItWorks from "@/components/landing/HowItWorks";
+import WorkspacePreview from "@/components/landing/WorkspacePreview";
 import Templates from "@/components/landing/Templates";
-import Comparison from "@/components/landing/Comparison";
 import Pricing from "@/components/landing/Pricing";
 import FAQ from "@/components/landing/FAQ";
 import FinalCTA from "@/components/landing/FinalCTA";
-import StickyBottomCTA from "@/components/landing/StickyBottomCTA";
 import { FAQ_ITEMS } from "@/lib/faq";
 
 function JsonLd({ data }: { data: Record<string, unknown> }) {
@@ -27,6 +25,8 @@ const softwareApplication = {
   name: "Writedown",
   applicationCategory: "EducationalApplication",
   operatingSystem: "Web",
+  description:
+    "Build your own AI agents that handle your academic tasks. Choose a skill, customize how it works, and get useful academic outputs.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -64,22 +64,20 @@ export default function MarketingPage() {
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <Hero />
 
-        {/* ── File / output strip ──────────────────────────────────────── */}
-        <FileStrip />
+        {/* ── The idea ─────────────────────────────────────────────────── */}
+        <Idea />
 
-        <ProductDemo />
-
-        {/* ── Features ─────────────────────────────────────────────────── */}
-        <FeatureBento />
+        {/* ── Available skills ─────────────────────────────────────────── */}
+        <SkillsShowcase />
 
         {/* ── How it works ──────────────────────────────────────────────── */}
         <HowItWorks />
 
+        {/* ── Personal workspace ───────────────────────────────────────── */}
+        <WorkspacePreview />
+
         {/* ── Templates ─────────────────────────────────────────────────── */}
         <Templates />
-
-        {/* ── Comparison ───────────────────────────────────────────────── */}
-        <Comparison />
 
         {/* ── Pricing ──────────────────────────────────────────────────── */}
         <Pricing />
@@ -106,9 +104,6 @@ export default function MarketingPage() {
         {/* ── Final CTA ──────────────────────────────────────────────────── */}
         <FinalCTA />
       </main>
-
-      {/* Mobile sticky bottom CTA — hides on scroll up, when the footer is in view, or when dismissed */}
-      <StickyBottomCTA />
 
       <SiteFooter />
     </>

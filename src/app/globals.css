@@ -275,26 +275,6 @@ body {
   transform: rotate(180deg);
 }
 
-@keyframes landing-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-/* Cycle bar for the auto-playing product demo. The duration must match
-   CYCLE_MS in ProductDemo.tsx so the bar and the tab change stay in step. */
-@keyframes demo-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 @keyframes landing-float {
   0%,
   100% {
@@ -339,14 +319,6 @@ body {
   }
 }
 
-.animate-landing-marquee {
-  animation: landing-marquee 40s linear infinite;
-}
-
-.animate-demo-progress {
-  animation: demo-progress 7s linear forwards;
-}
-
 .animate-landing-float {
   animation: landing-float 9s ease-in-out infinite;
 }
@@ -364,7 +336,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-landing-marquee,
   .animate-landing-float,
   .animate-landing-pulse,
   .animate-landing-scroll-cue,

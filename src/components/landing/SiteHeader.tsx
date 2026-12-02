@@ -6,9 +6,9 @@ import Brand from "@/components/Brand";
 import { HamburgerIcon, CloseIcon } from "@/components/Icons";
 
 const NAV_LINKS = [
-  { label: "Features", href: "#features" },
+  { label: "Skills", href: "#skills" },
   { label: "How it works", href: "#how-it-works" },
-  { label: "Templates", href: "#templates" },
+  { label: "Workspace", href: "#workspace" },
   { label: "Pricing", href: "#pricing" },
   { label: "FAQ", href: "#faq" },
 ] as const;
@@ -187,7 +187,7 @@ export default function SiteHeader() {
               href="/studio"
               className="inline-flex min-h-10 items-center rounded-lg bg-accent-lime px-4 py-2 text-sm font-semibold text-night outline-none transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-lime focus-visible:ring-offset-night"
             >
-              Start free
+              Build an agent
             </Link>
           </div>
 
@@ -251,9 +251,9 @@ export default function SiteHeader() {
                 <Link
                   href="/studio"
                   onClick={() => closeMenu()}
-                  className="flex min-h-12 items-center justify-center rounded-lg bg-accent-lime px-4 py-3 text-base font-semibold text-night outline-none transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night"
+                  className="flex min-h-12 items-center justify-center rounded-lg bg-accent-lime px-4 py-3 text-base font-semibold text-night outline-none transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-lime focus-visible:ring-offset-night"
                 >
-                  Start free
+                  Build an agent
                 </Link>
               </li>
             </ul>

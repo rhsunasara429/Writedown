@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Brand from "@/components/Brand";
-import { MailIcon } from "@/components/Icons";
+import { GraduationCapIcon, MailIcon } from "@/components/Icons";
 
 /* ── Types ──────────────────────────────────────────────────────────────── */
 type FooterLink =
@@ -14,7 +14,9 @@ const COLUMNS: FooterColumn[] = [
   {
     heading: "Product",
     links: [
-      { label: "Features", href: "#features" },
+      { label: "Skills", href: "#skills" },
+      { label: "How it works", href: "#how-it-works" },
+      { label: "Workspace", href: "#workspace" },
       { label: "Templates", href: "#templates" },
       { label: "Pricing", href: "#pricing" },
       { label: "FAQ", href: "#faq" },
@@ -25,14 +27,6 @@ const COLUMNS: FooterColumn[] = [
     links: [
       { label: "Open studio", href: "/studio" },
       { label: "Sign in", href: "/login" },
-    ],
-  },
-  {
-    heading: "Resources",
-    links: [
-      { label: "How it works", href: "#how-it-works" },
-      { label: "File support", href: "#features" },
-      { label: "Data export", href: "#features" },
     ],
   },
 ];
@@ -108,9 +102,9 @@ export default function SiteFooter() {
                 wordmarkClassName="text-soft-white"
               />
             </Link>
-            <p className="mt-4 max-w-[22ch] text-sm leading-relaxed text-night-muted">
-              Notes in. Ready-to-submit work out.{" "}
-              <span className="text-accent-lime">Built for students.</span>
+            <p className="mt-4 max-w-[24ch] text-sm leading-relaxed text-night-muted">
+              Build your own AI agents that handle your academic tasks.{" "}
+              <span className="text-accent-lime">Free for students.</span>
             </p>
 
             {/* Contact — only rendered if env var is set */}
@@ -170,9 +164,7 @@ export default function SiteFooter() {
             &copy; {new Date().getFullYear()} Writedown. All rights reserved.
           </p>
           <p className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="text-base">
-              🎓
-            </span>
+            <GraduationCapIcon className="h-4 w-4 text-accent-lime" />
             Built for students, by people who survived finals.
           </p>
         </div>

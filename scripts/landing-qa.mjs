@@ -24,11 +24,10 @@ const VIEWPORTS = [
   { width: 1920, height: 1080 },
 ];
 const SECTION_IDS = [
-  "demo",
-  "features",
+  "skills",
   "how-it-works",
+  "workspace",
   "templates",
-  "comparison",
   "pricing",
   "faq",
   "final-cta",
@@ -231,51 +230,59 @@ async function runResponsiveChecks(browser, viewport) {
 
   if (viewport.width === 360 || viewport.width === 390) {
     await page.evaluate(() =>
-      document.querySelector("#demo")?.scrollIntoView({ block: "start" }),
+      document.querySelector("#skills")?.scrollIntoView({ block: "start" }),
     );
     await page.waitForTimeout(900);
-    const demo = await page.evaluate(() => {
-      const panel = document.querySelector("#demo-panel");
-      const input = panel?.querySelector('input[aria-label^="Mock chat input"]');
-      const tablist = document.querySelector(
-        '[role="tablist"][aria-label="Demo examples"]',
-      );
-      const tabs = tablist
-        ? [...tablist.querySelectorAll('[role="tab"]')]
+    const skills = await page.evaluate(() => {
+      const section = document.querySelector("#skills");
+      const cards = section
+        ? [...section.querySelectorAll("article")]
         : [];
-      const inputRect = input?.getBoundingClientRect();
-      const panelRect = panel?.getBoundingClientRect();
+      const overflowing = cards.filter((card) => {
+        const rect = card.getBoundingClientRect();
+        return rect.right > window.innerWidth + 1 || rect.left < -1;
+      });
+      return {
+        cardCount: cards.length,
+        overflowing: overflowing.length,
+        names: cards.map((card) => card.querySelector("h3")?.textContent?.trim()),
+      };
+    });
+    check(
+      "skills section shows all four skills",
+      skills.cardCount === 4 && skills.overflowing === 0,
+      JSON.stringify(skills),
+    );
+
+    await page.evaluate(() =>
+      document.querySelector("#workspace")?.scrollIntoView({ block: "start" }),
+    );
+    await page.waitForTimeout(600);
+    const workspace = await page.evaluate(() => {
+      const panel = document.querySelector("#workspace [role=img]");
+      const rect = panel?.getBoundingClientRect();
       return {
         hasPanel: Boolean(panel),
-        tabCount: tabs.length,
-        selectedCount: tabs.filter(
-          (tab) => tab.getAttribute("aria-selected") === "true",
-        ).length,
-        inputVisible: Boolean(
-          inputRect &&
-            panelRect &&
-            inputRect.top >= panelRect.top &&
-            inputRect.bottom <= panelRect.bottom + 1 &&
-            inputRect.width > 0 &&
-            inputRect.height > 0,
+        fitsViewport: Boolean(
+          rect && rect.left >= -1 && rect.right <= window.innerWidth + 1,
         ),
       };
     });
     check(
-      "demo uses tab semantics with one selected tab",
-      demo.hasPanel && demo.tabCount === 3 && demo.selectedCount === 1,
-      JSON.stringify(demo),
-    );
-    check(
-      "demo input stays visible without inner scrolling",
-      demo.inputVisible,
+      "workspace illustration fits the viewport",
+      workspace.hasPanel && workspace.fitsViewport,
+      JSON.stringify(workspace),
     );
   }
 
   await scrollThrough(page);
 
   const revealed = await page.evaluate(() =>
-    [...document.querySelectorAll("#features a, #templates article, #pricing article")]
+    [
+      ...document.querySelectorAll(
+        "#skills article, #templates article, #pricing article, #workspace [role=img]",
+      ),
+    ]
       .filter((el) => {
         const style = getComputedStyle(el);
         return (
@@ -327,21 +334,14 @@ async function runReducedMotion(browser) {
         return typeof duration === "number" && duration > 1;
       })
       .map((animation) => animation.animationName ?? animation.transitionProperty ?? "unknown"),
-    demoLabel: [...document.querySelectorAll("span")].some(
-      (el) => el.textContent?.trim() === "Static demo",
-    ),
-    pauseButton: [...document.querySelectorAll("button")].some((el) =>
-      el.getAttribute("aria-label")?.toLowerCase().includes("pause the demo"),
-    ),
-    featureOpacity: (() => {
-      const card = document.querySelector("#features a");
+    skillOpacity: (() => {
+      const card = document.querySelector("#skills article");
       return card ? getComputedStyle(card.parentElement).opacity : null;
     })(),
   }));
 
   check("reduced motion stops running animations", state.running.length === 0, state.running.join(", "));
-  check("reduced motion keeps content visible", state.featureOpacity === "1", `opacity ${state.featureOpacity}`);
-  check("reduced motion demo is static", state.demoLabel && !state.pauseButton);
+  check("reduced motion keeps content visible", state.skillOpacity === "1", `opacity ${state.skillOpacity}`);
   check("reduced motion has no console errors", errors.length === 0, errors.join(" | "));
 
   await scrollThrough(page);
@@ -372,8 +372,9 @@ async function runNoJs(browser) {
       h1: visible("h1"),
       heroCopy: visible("#hero-heading ~ p"),
       heroCta: visible('a[href="/studio"]'),
-      featureHeading: visible("#features-heading"),
-      featureCard: visible("#features a"),
+      skillsHeading: visible("#skills-heading"),
+      skillCard: visible("#skills article"),
+      workspacePanel: visible("#workspace [role=img]"),
       pricingHeading: visible("#pricing-heading"),
       faqSummary: visible("#faq summary"),
       footer: visible("footer"),

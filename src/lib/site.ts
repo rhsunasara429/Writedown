@@ -1,6 +1,6 @@
-export const SITE_TITLE = "Writedown — Your AI study studio"
+export const SITE_TITLE = "Writedown — Build your own AI agents for academic tasks"
 export const SITE_DESCRIPTION =
-  "Turn lecture notes into slide decks, reports, and research with AI agents"
+  "Build your own AI agents that handle your academic tasks. Choose a skill, customize how it works, and get useful academic outputs. Free for students."
 
 export function getBaseUrl(): URL | undefined {
   const url = process.env.NEXT_PUBLIC_SITE_URL?.trim()
