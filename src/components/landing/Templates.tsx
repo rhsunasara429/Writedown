@@ -197,12 +197,12 @@ export default function Templates() {
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-r from-night via-night/80 to-transparent"
+              className="pointer-events-none absolute inset-y-0 -right-1 w-16 bg-gradient-to-r from-transparent via-night/80 to-night"
             />
           </div>
 
           {/* Desktop: two-column grid. */}
-          <div className="hidden grid-cols-2 gap-8 md:grid lg:gap-10">
+          <div className="hidden grid-cols-2 gap-8 lg:grid lg:gap-10">
             {visibleTemplates.map((template) => (
               <TemplateCard key={template.id} t={template} />
             ))}
