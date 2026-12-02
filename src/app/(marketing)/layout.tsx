@@ -6,7 +6,7 @@ import { SITE_DESCRIPTION, SITE_TITLE, getBaseUrl } from "@/lib/site";
 const baseUrl = getBaseUrl();
 
 export const metadata: Metadata = {
-  ...(baseUrl ? { metadataBase: baseUrl } : {}),
+  metadataBase: baseUrl ?? new URL("http://localhost:3000"),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   alternates: baseUrl ? { canonical: baseUrl.toString() } : undefined,
