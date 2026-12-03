@@ -244,11 +244,12 @@ export async function runAgent(input: RunInput): Promise<RunOutput> {
   if (!reply) {
     if (artifacts.length) {
       const titles = artifacts.map((artifact) => {
-        if (artifact.kind === "pptx") return artifact.deck.title;
-        if (artifact.kind === "docx") return artifact.report.title;
-        if (artifact.kind === "flashcards") return artifact.flashcards.title;
-        if (artifact.kind === "quiz") return artifact.quiz.title;
-        return artifact.studyGuide.title;
+        switch (artifact.kind) {
+          case "pptx":
+            return artifact.deck.title;
+          case "docx":
+            return artifact.report.title;
+        }
       });
       reply = `Done — "${titles.join('", "')}" is ready. Download it below.`;
     } else {

@@ -20,12 +20,11 @@ export default function FinalCTA() {
           id="final-cta-heading"
           className="text-balance font-display text-[clamp(2rem,5.5vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-soft-white"
         >
-          Ready to build your first AI agent?
+          Build it once. Use it all term.
         </h2>
 
         <p className="mx-auto mt-6 max-w-[38ch] text-pretty text-base leading-relaxed text-night-muted sm:text-lg">
-          Start with a skill, make it your own, and let it help with your
-          academic work.
+          Choose a skill, add your instructions, and give your agent its first task.
         </p>
 
         <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -33,7 +32,7 @@ export default function FinalCTA() {
             href="/studio"
             className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-lime px-7 py-4 text-sm font-semibold text-night shadow-[0_20px_55px_-24px_rgba(215,247,91,0.75)] outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_28px_80px_-20px_rgba(215,247,91,0.6)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:hover:translate-y-0"
           >
-            Build Your First Agent
+            Build your first agent
             <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
           <Link
@@ -45,8 +44,7 @@ export default function FinalCTA() {
         </div>
 
         <p className="mt-8 text-xs uppercase leading-none tracking-[0.2em] text-night-muted">
-          Free for students &middot; Your agents, your instructions, your
-          workspace
+          Completely free during beta · No card · No API key
         </p>
       </Reveal>
     </section>

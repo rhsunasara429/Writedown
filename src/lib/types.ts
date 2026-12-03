@@ -13,11 +13,8 @@ export type SettingsTab = "account" | "appearance" | "ai" | "data";
 export const SKILLS = [
   "ppt",
   "report",
-  "flashcards",
-  "quiz",
-  "study_guide",
-  "web",
   "chat",
+  "web",
 ] as const;
 export type Skill = (typeof SKILLS)[number];
 
@@ -26,37 +23,22 @@ export const SKILL_META: Record<
   { label: string; short: string; description: string }
 > = {
   chat: {
-    label: "Q&A Tutor",
+    label: "Study Assistant",
     short: "Chat",
     description: "Explains concepts, solves problems step by step, and answers questions",
   },
   ppt: {
-    label: "Slide Decks",
+    label: "PPT Builder",
     short: "PPTX",
     description: "Designs & exports downloadable PowerPoint (.pptx) presentations",
   },
   report: {
-    label: "Reports & Essays",
+    label: "Report Builder",
     short: "DOCX",
-    description: "Writes structured academic reports with Word (.docx) & PDF/MD export",
-  },
-  flashcards: {
-    label: "Flashcards",
-    short: "Cards",
-    description: "Builds interactive flip-card decks with mastery tracking & Anki export",
-  },
-  quiz: {
-    label: "Practice Quizzes",
-    short: "Quiz",
-    description: "Generates interactive MCQ quizzes with instant grading & explanations",
-  },
-  study_guide: {
-    label: "Study Guides",
-    short: "Guide",
-    description: "Creates concise cheat sheets, key formulas, definitions & exam tips",
+    description: "Writes structured academic reports with Word (.docx) export",
   },
   web: {
-    label: "Web Research",
+    label: "Research Assistant",
     short: "Web",
     description: "Searches the web for recent facts, statistics, and references",
   },
@@ -105,52 +87,9 @@ export interface ReportSpec {
   sections: { heading: string; paragraphs: string[] }[];
 }
 
-export interface FlashcardItem {
-  front: string;
-  back: string;
-  hint?: string;
-  tag?: string;
-}
-
-export interface FlashcardsSpec {
-  title: string;
-  topic?: string;
-  cards: FlashcardItem[];
-}
-
-export interface QuizQuestion {
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-export interface QuizSpec {
-  title: string;
-  topic?: string;
-  questions: QuizQuestion[];
-}
-
-export interface StudyGuideSection {
-  heading: string;
-  summary: string;
-  keyPoints: string[];
-}
-
-export interface StudyGuideSpec {
-  title: string;
-  overview: string;
-  keyTerms: { term: string; definition: string }[];
-  sections: StudyGuideSection[];
-  examTips: string[];
-}
-
 export type Artifact =
   | { kind: "pptx"; deck: DeckSpec }
-  | { kind: "docx"; report: ReportSpec }
-  | { kind: "flashcards"; flashcards: FlashcardsSpec }
-  | { kind: "quiz"; quiz: QuizSpec }
-  | { kind: "study_guide"; studyGuide: StudyGuideSpec };
+  | { kind: "docx"; report: ReportSpec };
 
 export interface ChatMessage {
   id: string;
@@ -212,59 +151,6 @@ export const reportSchema = z.object({
       })
     )
     .min(1),
-});
-
-export const flashcardsSchema = z.object({
-  title: z.string().min(1),
-  topic: z.string().optional(),
-  cards: z
-    .array(
-      z.object({
-        front: z.string().min(1),
-        back: z.string().min(1),
-        hint: z.string().optional(),
-        tag: z.string().optional(),
-      })
-    )
-    .min(2),
-});
-
-export const quizSchema = z.object({
-  title: z.string().min(1),
-  topic: z.string().optional(),
-  questions: z
-    .array(
-      z.object({
-        question: z.string().min(1),
-        options: z.array(z.string().min(1)).min(2).max(6),
-        correctIndex: z.number().int().min(0),
-        explanation: z.string().default(""),
-      })
-    )
-    .min(1),
-});
-
-export const studyGuideSchema = z.object({
-  title: z.string().min(1),
-  overview: z.string().default(""),
-  keyTerms: z
-    .array(
-      z.object({
-        term: z.string().min(1),
-        definition: z.string().min(1),
-      })
-    )
-    .default([]),
-  sections: z
-    .array(
-      z.object({
-        heading: z.string().min(1),
-        summary: z.string().default(""),
-        keyPoints: z.array(z.string()).default([]),
-      })
-    )
-    .min(1),
-  examTips: z.array(z.string()).default([]),
 });
 
 export function parseSkills(raw: string): Skill[] {

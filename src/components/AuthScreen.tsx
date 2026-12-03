@@ -29,10 +29,10 @@ interface Props {
 type Mode = "signup" | "signin";
 
 const FEATURES = [
-  "Turn lecture notes into clean slide decks",
-  "Draft reports without staring at a blank page",
-  "Research topics with sources, not guesswork",
-];
+  "Build agents for presentations, reports, study, and research",
+  "Add your instructions and files once, reuse every time",
+  "AI included — no API key or credit card needed",
+] as const;
 
 export default function AuthScreen({
   onAuthenticated,
@@ -98,18 +98,16 @@ export default function AuthScreen({
           <div className="mt-14 max-w-xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold tracking-[0.18em] text-white/70 uppercase">
               <SparkleIcon className="h-3.5 w-3.5 text-lime" />
-              AI study studio
+              Academic agent builder
             </div>
             <h1 className="mt-6 font-display text-[2.9rem] leading-[1.04] font-bold tracking-[-0.04em] text-white xl:text-[3.35rem]">
               Notes in.
               <br />
-              Decks, reports, and
-              <br />
-              <span className="text-lime">better grades</span> out.
+              Editable drafts out.
             </h1>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/60">
-              Writedown turns your lecture notes into ready-to-submit work with AI
-              agents built for college life. No prompt engineering. No blank page.
+              Writedown helps you build agents for decks, reports, study, and research.
+              No prompt engineering. No blank page.
             </p>
 
             <ul className="mt-8 space-y-3.5">
@@ -132,7 +130,7 @@ export default function AuthScreen({
               <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-2xl backdrop-blur">
                 <div className="flex justify-end">
                   <div className="max-w-[86%] rounded-2xl rounded-br-sm bg-primary px-3.5 py-2 text-xs leading-relaxed text-white">
-                    Make a 10-slide deck on DBMS normalization
+                    Turn these notes into a deck for Thursday&apos;s seminar
                   </div>
                 </div>
                 <div className="mt-3 flex gap-3">
@@ -141,8 +139,7 @@ export default function AuthScreen({
                   </div>
                   <div className="flex-1 rounded-2xl rounded-tl-sm border border-white/10 bg-[#17181f] p-3">
                     <p className="text-xs leading-relaxed text-white/70">
-                      Your deck is ready. I pulled the key ideas from your Unit 3
-                      notes and kept the examples.
+                      Done. I used your Lecture 7 notes and kept the normalization examples.
                     </p>
                     <div className="mt-2.5 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 p-2.5">
                       <div className="flex h-8 w-10 items-center justify-center rounded-md bg-coral/15 text-[9px] font-bold text-coral">
@@ -152,7 +149,7 @@ export default function AuthScreen({
                         <p className="truncate text-[11px] font-semibold text-white">
                           DBMS Normalization
                         </p>
-                        <p className="text-[10px] text-white/40">10 slides · ready</p>
+                        <p className="text-[10px] text-white/40">PPTX · speaker notes</p>
                       </div>
                       <span className="rounded-md bg-lime px-2 py-1 text-[10px] font-bold text-[#101018]">
                         Open
@@ -163,7 +160,7 @@ export default function AuthScreen({
               </div>
             </div>
             <p className="mt-6 text-xs text-white/40">
-              Free to start · Built for campus · Your notes stay private
+              Completely free during beta · Built for campus · Private when signed in
             </p>
           </div>
         </div>
@@ -176,10 +173,10 @@ export default function AuthScreen({
             <h1 className="mt-8 font-display text-[2.1rem] leading-[1.08] font-bold tracking-[-0.04em]">
               Notes in.
               <br />
-              <span className="text-primary">Better grades</span> out.
+              <span className="text-primary">Editable drafts</span> out.
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted">
-              Your AI study studio for decks, reports, and answers.
+              Your AI agent builder for decks, reports, study, and research.
             </p>
           </div>
 
@@ -212,7 +209,7 @@ export default function AuthScreen({
 
               <div className="mt-6">
                 <h2 className="font-display text-2xl font-bold tracking-[-0.03em]">
-                  {mode === "signup" ? "Create your studio" : "Welcome back"}
+                  {mode === "signup" ? "Create your account" : "Welcome back"}
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted">
                   {mode === "signup"
@@ -313,7 +310,7 @@ export default function AuthScreen({
                   {busy ? (
                     <>
                       <LoaderIcon className="h-4 w-4" />
-                      {mode === "signup" ? "Creating your studio…" : "Signing in…"}
+                      {mode === "signup" ? "Creating your account…" : "Signing in…"}
                     </>
                   ) : (
                     <>
@@ -362,7 +359,7 @@ export default function AuthScreen({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <ShieldIcon className="h-3.5 w-3.5 text-primary" />
-                Private by default
+                Private when signed in
               </span>
             </div>
 

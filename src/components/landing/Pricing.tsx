@@ -7,7 +7,7 @@ const INCLUDED = [
   "AI included",
   "No API key",
   "No credit card",
-  "Private workspace",
+  "Private workspace when signed in",
 ] as const;
 
 export default function Pricing() {
@@ -27,8 +27,8 @@ export default function Pricing() {
           <SectionHeading
             id="pricing-heading"
             eyebrow="Pricing"
-            title="Your academic agents shouldn’t come with a price tag."
-            description="WriteDown is completely free for students. Build and use your personalized academic agents without a subscription fee."
+            title="Completely free during beta."
+            description="Build and use your agents with no card, no trial timer, and no API key. If we introduce paid plans after beta, we&apos;ll announce them before anything changes."
           />
         </Reveal>
 
@@ -41,7 +41,7 @@ export default function Pricing() {
 
             <div className="relative">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-lime/30 bg-accent-lime/10 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-accent-lime">
-                Free for students
+                Beta
               </span>
 
               <p className="mt-7 flex items-baseline justify-center gap-2.5">
@@ -50,7 +50,7 @@ export default function Pricing() {
                   $0
                 </span>
                 <span className="text-sm text-night-muted">
-                  one plan, no subscription
+                  during beta
                 </span>
               </p>
 
@@ -71,14 +71,13 @@ export default function Pricing() {
                   href="/studio"
                   className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-lime px-7 py-3.5 text-sm font-semibold text-night shadow-[0_18px_50px_-22px_rgba(215,247,91,0.7)] outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:brightness-105 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:hover:translate-y-0"
                 >
-                  Build Your First Agent
+                  Build your first agent
                   <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </div>
 
               <p className="mx-auto mt-7 max-w-md text-xs leading-relaxed text-night-muted">
-                Free while in beta. Fair use applies so the studio stays fast for
-                everyone.
+                Beta pricing is temporary. No charge today; we&apos;ll give notice before any change.
               </p>
             </div>
           </article>

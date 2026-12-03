@@ -17,7 +17,6 @@ const COLUMNS: FooterColumn[] = [
       { label: "Skills", href: "#skills" },
       { label: "How it works", href: "#how-it-works" },
       { label: "Workspace", href: "#workspace" },
-      { label: "Templates", href: "#templates" },
       { label: "Pricing", href: "#pricing" },
       { label: "FAQ", href: "#faq" },
     ],
@@ -103,8 +102,7 @@ export default function SiteFooter() {
               />
             </Link>
             <p className="mt-4 max-w-[24ch] text-sm leading-relaxed text-night-muted">
-              Build your own AI agents that handle your academic tasks.{" "}
-              <span className="text-accent-lime">Free for students.</span>
+              Build your own AI agents for academic work. Completely free during beta.
             </p>
 
             {/* Contact — only rendered if env var is set */}

@@ -7,7 +7,6 @@ import Idea from "@/components/landing/Idea";
 import SkillsShowcase from "@/components/landing/SkillsShowcase";
 import HowItWorks from "@/components/landing/HowItWorks";
 import WorkspacePreview from "@/components/landing/WorkspacePreview";
-import Templates from "@/components/landing/Templates";
 import Pricing from "@/components/landing/Pricing";
 import FAQ from "@/components/landing/FAQ";
 import FinalCTA from "@/components/landing/FinalCTA";
@@ -75,9 +74,6 @@ export default function MarketingPage() {
 
         {/* ── Personal workspace ───────────────────────────────────────── */}
         <WorkspacePreview />
-
-        {/* ── Templates ─────────────────────────────────────────────────── */}
-        <Templates />
 
         {/* ── Pricing ──────────────────────────────────────────────────── */}
         <Pricing />

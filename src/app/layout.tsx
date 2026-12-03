@@ -14,9 +14,9 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Writedown — Notes in. Ready-to-submit work out.",
+  title: "Writedown — Build your own AI agents for academic tasks",
   description:
-    "Turn lecture notes into slide decks, reports, and study material with AI agents built for college students. Free to start.",
+    "Build reusable AI agents for presentations, reports, study, and research. Completely free during beta.",
 };
 
 export const viewport: Viewport = {

@@ -101,7 +101,7 @@ export default function HistoryView({
             </h2>
             <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted">
               Describe what you need in plain English — a deck maker, a report
-              writer, a quiz coach — and Writedown handles the setup.
+              writer, a study assistant — and Writedown handles the setup.
             </p>
             <button
               onClick={onCreate}

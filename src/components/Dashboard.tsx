@@ -26,14 +26,6 @@ interface Props {
 
 const QUICK_ACTIONS = [
   {
-    label: "Upload notes",
-    description: "PDFs, Word docs, and markdown into one workspace.",
-    icon: NotesIcon,
-    tone: "bg-lime text-[#101018]",
-    prompt:
-      "An agent that reads my uploaded lecture notes and turns them into clear summaries, flashcards, and practice questions.",
-  },
-  {
     label: "Build slides",
     description: "Turn a topic or your notes into a clean slide deck.",
     icon: SlidesIcon,
@@ -55,9 +47,17 @@ const QUICK_ACTIONS = [
     icon: GlobeIcon,
     tone: "bg-primary-soft text-primary",
     prompt:
-      "An agent that researches topics on the web, verifies sources, and turns the findings into concise study guides.",
+      "An agent that researches topics on the web, verifies sources, and turns the findings into concise summaries with links.",
   },
-];
+  {
+    label: "Study a topic",
+    description: "Get explanations and review from your material.",
+    icon: NotesIcon,
+    tone: "bg-lime text-[#101018]",
+    prompt:
+      "An agent that explains concepts from my notes, breaks down difficult topics, and helps me revise.",
+  },
+] as const;
 
 const PROMPT_CHIPS = [
   {
@@ -66,21 +66,21 @@ const PROMPT_CHIPS = [
       "An agent that turns my lecture notes into a polished slide deck with a clear structure and speaker notes.",
   },
   {
-    label: "Practice quiz",
+    label: "Lab report",
     prompt:
-      "An agent that quizzes me on my notes, explains every answer, and tells me what to review next.",
+      "An agent that writes a structured lab report from my notes with formal sections.",
   },
   {
     label: "Study guide",
     prompt:
-      "An agent that creates concise study guides with key terms, formulas, and exam tips from my notes.",
+      "An agent that creates concise study guides with key terms and explanations from my notes.",
   },
   {
-    label: "Research",
+    label: "Research brief",
     prompt:
       "An agent that researches a topic on the web and summarizes it with sources and key takeaways.",
   },
-];
+] as const;
 
 const TEMPLATES = [
   {
@@ -98,13 +98,13 @@ const TEMPLATES = [
       "An agent that writes structured academic reports and assignments from my notes, with a formal tone and clear sections.",
   },
   {
-    name: "Quiz Coach",
-    tagline: "Builds practice tests from your material.",
-    emoji: "🎯",
+    name: "Study Coach",
+    tagline: "Explains topics and reviews your material in chat.",
+    emoji: "🎓",
     prompt:
-      "An agent that creates practice quizzes from my notes, grades my answers, and explains every mistake.",
+      "An agent that explains concepts from my notes, breaks down difficult topics, and helps me revise for exams.",
   },
-];
+] as const;
 
 export default function Dashboard({
   user,
@@ -177,7 +177,7 @@ export default function Dashboard({
                 }
               }}
               rows={2}
-              placeholder="e.g. An agent that turns my DBMS notes into slides and quizzes."
+              placeholder="e.g. An agent that turns my DBMS notes into a deck with speaker notes."
               className="min-h-16 w-full resize-none bg-transparent text-[15px] leading-relaxed text-ink outline-none placeholder:text-muted/70"
             />
           </div>

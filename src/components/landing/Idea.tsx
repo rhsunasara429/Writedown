@@ -10,29 +10,29 @@ import {
 const NEEDS = [
   {
     icon: SlidesIcon,
-    title: "Prepare a presentation",
-    body: "Decks for classes, assignments, and seminars.",
+    title: "Presentations",
+    body: "Decks for classes, seminars, and assignments.",
     accent: "text-accent-lime",
     tile: "border-accent-lime/25 bg-accent-lime/[0.07]",
   },
   {
     icon: ReportIcon,
-    title: "Write a report",
-    body: "Structured academic reports and write-ups.",
+    title: "Reports",
+    body: "Structured drafts for labs and write-ups.",
     accent: "text-accent-indigo",
     tile: "border-accent-indigo/25 bg-accent-indigo/[0.07]",
   },
   {
     icon: GraduationCapIcon,
-    title: "Understand a topic",
-    body: "Explanations that make difficult ideas click.",
+    title: "Study",
+    body: "Explanations and review built from your material.",
     accent: "text-sky",
     tile: "border-sky/25 bg-sky/[0.07]",
   },
   {
     icon: WebResearchIcon,
-    title: "Research something",
-    body: "Current sources, summarised for your brief.",
+    title: "Research",
+    body: "Source-linked summaries for your brief.",
     accent: "text-accent-coral",
     tile: "border-accent-coral/25 bg-accent-coral/[0.07]",
   },
@@ -57,17 +57,14 @@ export default function Idea() {
               <SectionHeading
                 id="idea-heading"
                 eyebrow="The idea"
-                title="Don’t just use AI. Build an agent that works the way you want."
+                title="Stop starting from a blank chat box."
                 align="left"
               />
               <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-night-muted sm:text-lg">
-                Every student has different academic needs. Sometimes you need
-                help preparing a presentation. Sometimes you need to write a
-                report, understand a difficult topic, or research something.
+                Your courses repeat: weekly presentations, lab reports, revision, research briefs. Build an agent once — with your instructions and files — and reuse it for the next task.
               </p>
               <p className="mt-4 max-w-xl text-pretty text-base leading-relaxed text-night-muted">
-                WriteDown helps you create personalized agents using available
-                skills, so you can get help with the tasks that matter to you.
+                A chatbot starts blank. An agent starts with your instructions.
               </p>
             </div>
           </Reveal>

@@ -391,6 +391,15 @@ export function SendIcon({ className = "h-4 w-4" }: IconProps) {
   );
 }
 
+export function RotateCcwIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg {...stroke(className)} strokeWidth={2}>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  );
+}
+
 // ── Landing / nav additions ──────────────────────────────────────────────────
 
 /** Hamburger open state */

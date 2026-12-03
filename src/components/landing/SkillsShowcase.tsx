@@ -13,6 +13,8 @@ type Skill = {
   id: string;
   name: string;
   description: string;
+  sampleTask: string;
+  outputBadge: string;
   icon: React.ComponentType<{ className?: string }>;
   accent: string;
   tile: string;
@@ -24,8 +26,9 @@ const SKILLS: Skill[] = [
   {
     id: "ppt-builder",
     name: "PPT Builder",
-    description:
-      "Build an agent that helps prepare presentations for your academic topics and assignments.",
+    description: "Notes and briefs become a PPTX deck with speaker notes.",
+    sampleTask: "Turn these lecture notes into a concise seminar deck.",
+    outputBadge: "PPTX",
     icon: SlidesIcon,
     accent: "text-accent-lime",
     tile: "border-accent-lime/30 bg-accent-lime/10",
@@ -35,8 +38,9 @@ const SKILLS: Skill[] = [
   {
     id: "report-builder",
     name: "Report Builder",
-    description:
-      "Create an agent that helps prepare structured academic reports.",
+    description: "Your material becomes a structured DOCX report.",
+    sampleTask: "Draft a structured lab report on enzyme kinetics.",
+    outputBadge: "DOCX",
     icon: ReportIcon,
     accent: "text-accent-indigo",
     tile: "border-accent-indigo/30 bg-accent-indigo/10",
@@ -46,8 +50,9 @@ const SKILLS: Skill[] = [
   {
     id: "study-assistant",
     name: "Study Assistant",
-    description:
-      "Create an agent that helps you understand topics and work through your studies.",
+    description: "Your notes become explanations and study guidance in chat.",
+    sampleTask: "Explain the Krebs cycle like I'm revising for an exam.",
+    outputBadge: "Chat",
     icon: GraduationCapIcon,
     accent: "text-sky",
     tile: "border-sky/30 bg-sky/10",
@@ -57,7 +62,9 @@ const SKILLS: Skill[] = [
   {
     id: "research-assistant",
     name: "Research Assistant",
-    description: "Build an agent to help with academic research tasks.",
+    description: "A question becomes a source-linked summary from the web.",
+    sampleTask: "Find current sources on renewable energy storage.",
+    outputBadge: "Sources",
     icon: WebResearchIcon,
     accent: "text-accent-coral",
     tile: "border-accent-coral/30 bg-accent-coral/10",
@@ -157,8 +164,17 @@ function SkillCard({ skill }: { skill: Skill }) {
 
         <SkillVisual kind={skill.visual} accent={skill.accent} />
 
+        <div className="mt-4 flex items-center gap-2 border-t border-night-line/40 pt-4">
+          <span className="inline-flex items-center rounded-full border border-night-line/50 bg-night/50 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-night-muted">
+            {skill.outputBadge}
+          </span>
+          <span className="flex-1 text-[11px] italic text-night-muted/80">
+            “{skill.sampleTask}”
+          </span>
+        </div>
+
         <span className="mt-auto flex items-center gap-2 border-t border-night-line/40 pt-5 text-xs font-semibold text-night-muted transition-colors group-hover:text-soft-white">
-          Build an agent with this skill
+          Build a {skill.name.toLowerCase()} agent
           <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
         </span>
       </Link>
@@ -182,9 +198,9 @@ export default function SkillsShowcase() {
         <Reveal>
           <SectionHeading
             id="skills-heading"
-            eyebrow="Available skills"
-            title="Start with a skill. Build an agent around your needs."
-            description="Use the available skills to create agents for different academic tasks."
+            eyebrow="Skills"
+            title="Four skills. Agents shaped around your work."
+            description="Every agent starts with a skill. Choose one, add your instructions, and give it a task. You can change skills later."
           />
         </Reveal>
 

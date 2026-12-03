@@ -49,12 +49,10 @@ export default function ChatPanel({
   const suggestions = useMemo(() => {
     const items: string[] = [];
     if (uploads.length) items.push("Summarize my uploaded notes");
-    if (agent.skills.includes("ppt")) items.push("Make a 10-slide deck from my notes");
-    if (agent.skills.includes("report")) items.push("Write a one-page report on this topic");
+    if (agent.skills.includes("ppt")) items.push("Make a slide deck from my notes");
+    if (agent.skills.includes("report")) items.push("Write a structured report on this topic");
     if (agent.skills.includes("web")) items.push("Research this topic with sources");
-    if (agent.skills.includes("quiz")) items.push("Quiz me on my notes");
-    if (agent.skills.includes("flashcards")) items.push("Make flashcards from my notes");
-    if (agent.skills.includes("study_guide")) items.push("Build a study guide for my exam");
+    if (agent.skills.includes("chat")) items.push("Explain this concept step by step");
     if (!items.length) {
       items.push(
         "Explain this concept step by step",

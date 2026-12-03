@@ -1,13 +1,10 @@
-import Link from "next/link";
 import SectionHeading from "@/components/landing/SectionHeading";
 import Reveal from "@/components/landing/Reveal";
 import {
   AgentFactoryIcon,
-  ArrowRightIcon,
-  CheckIcon,
   NotesIcon,
-  PencilIcon,
   SendIcon,
+  RotateCcwIcon,
 } from "@/components/Icons";
 
 type Step = {
@@ -21,32 +18,26 @@ const STEPS: Step[] = [
   {
     number: "01",
     title: "Choose a skill",
-    body: "Start with one of the skills available on WriteDown.",
+    body: "Presentations, reports, study, or research.",
     icon: AgentFactoryIcon,
   },
   {
     number: "02",
-    title: "Describe what you need",
-    body: "Explain what you want your agent to do in your own words.",
+    title: "Shape your agent",
+    body: "Add standing instructions, tone, format, and files.",
     icon: NotesIcon,
   },
   {
     number: "03",
-    title: "Customize your agent",
-    body: "Personalize its instructions, preferences, and behaviour.",
-    icon: PencilIcon,
-  },
-  {
-    number: "04",
     title: "Give it a task",
-    body: "Whenever you need help, give your agent a task and let it work.",
+    body: "Ask for the output you need. It works from your material.",
     icon: SendIcon,
   },
   {
-    number: "05",
-    title: "Get your result",
-    body: "Receive a ready-to-use output for your academic work.",
-    icon: CheckIcon,
+    number: "04",
+    title: "Use it again",
+    body: "Keep the agent and skip the setup next time.",
+    icon: RotateCcwIcon,
   },
 ] as const;
 
@@ -67,8 +58,8 @@ export default function HowItWorks() {
           <SectionHeading
             id="how-it-works-heading"
             eyebrow="How it works"
-            title="From an idea to your own working agent."
-            description="Five steps from picking a skill to a finished output you can use."
+            title="From a skill to an agent you can reuse."
+            description="Set it up once. Then give it the next task."
           />
         </Reveal>
 
@@ -79,7 +70,7 @@ export default function HowItWorks() {
             className="absolute inset-x-6 top-6 hidden h-px bg-night-line [mask-image:linear-gradient(to_right,black_0%,black_86%,transparent_100%)] lg:block"
           />
 
-          <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5 lg:gap-5" role="list">
+          <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5" role="list">
             {STEPS.map((step, index) => {
               const Icon = step.icon;
               const isLast = index === STEPS.length - 1;
@@ -115,16 +106,6 @@ export default function HowItWorks() {
             })}
           </ol>
         </div>
-
-        <Reveal delay={0.1} className="mt-12 flex justify-center lg:mt-16">
-          <Link
-            href="/studio"
-            className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-lime px-7 py-3.5 text-sm font-semibold text-night shadow-[0_18px_50px_-22px_rgba(215,247,91,0.7)] outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:brightness-105 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:hover:translate-y-0"
-          >
-            Build Your First Agent
-            <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-          </Link>
-        </Reveal>
       </div>
     </section>
   );
