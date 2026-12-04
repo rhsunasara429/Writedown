@@ -15,10 +15,10 @@ export async function POST(
   const viewer = await getViewer(req);
   if (!viewer) return jsonError("Sign in to continue.", 401);
 
-  const apiKey = await getApiKey(req);
+  const apiKey = await getApiKey();
   if (!apiKey) {
     return jsonError(
-      "AI is not configured yet. Add a Gemini key in Settings and try again.",
+      "Writedown AI is temporarily unavailable. Please try again in a moment.",
       503
     );
   }

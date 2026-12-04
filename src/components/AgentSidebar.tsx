@@ -27,7 +27,6 @@ interface Props {
   activeTab: NavTab;
   loading: boolean;
   aiReady: boolean;
-  hasPersonalKey: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onNavigate: (tab: NavTab) => void;
@@ -54,7 +53,6 @@ export default function AgentSidebar({
   activeTab,
   loading,
   aiReady,
-  hasPersonalKey,
   mobileOpen,
   onCloseMobile,
   onNavigate,
@@ -255,25 +253,15 @@ export default function AgentSidebar({
             </span>
             <span
               className={`h-2 w-2 rounded-full ${
-                aiReady || hasPersonalKey ? "bg-success" : "bg-amber-400"
+                aiReady ? "bg-success" : "bg-amber-400"
               }`}
             />
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
             {aiReady
-              ? "Included with your account. No API key needed."
-              : hasPersonalKey
-                ? "Using your personal Gemini key."
-                : "Add a Gemini key in settings to start creating."}
+              ? "Included with your account. No setup needed."
+              : "AI is temporarily unavailable. Please try again shortly."}
           </p>
-          {!aiReady && (
-            <button
-              onClick={() => openSettings("ai")}
-              className="mt-2.5 text-[11px] font-semibold text-primary hover:text-primary-strong"
-            >
-              Open AI settings →
-            </button>
-          )}
         </div>
 
         <div ref={menuRef} className="relative">
@@ -306,7 +294,7 @@ export default function AgentSidebar({
                 className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-ink transition hover:bg-surface-soft"
               >
                 <SettingsIcon className="h-4 w-4 text-muted" />
-                AI & keys
+                AI access
               </button>
               {!guest && (
                 <>

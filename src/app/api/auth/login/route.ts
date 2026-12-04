@@ -4,7 +4,6 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import {
-  claimDeviceAgents,
   createSession,
   setSessionCookie,
   toPublicUser,
@@ -15,7 +14,6 @@ import { isServerKeyConfigured, jsonError } from "@/lib/api";
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().min(3).max(254),
   password: z.string().min(1).max(200),
-  deviceId: z.string().max(100).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -25,7 +23,7 @@ export async function POST(req: NextRequest) {
     return jsonError("Enter your email and password.", 400);
   }
 
-  const { email, password, deviceId } = parsed.data;
+  const { email, password } = parsed.data;
   const db = await getDb();
   const [user] = await db
     .select()
@@ -37,7 +35,6 @@ export async function POST(req: NextRequest) {
     return jsonError("Email or password is incorrect.", 401);
   }
 
-  await claimDeviceAgents(user.id, deviceId);
   const { token, expiresAt } = await createSession(user.id);
   const res = NextResponse.json({
     user: toPublicUser(user),

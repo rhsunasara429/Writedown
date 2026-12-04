@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 async function serverKey(): Promise<string> {
@@ -12,9 +12,11 @@ async function serverKey(): Promise<string> {
   return key || process.env.GEMINI_API_KEY?.trim() || "";
 }
 
-export async function getApiKey(req: NextRequest): Promise<string> {
-  const header = req.headers.get("x-gemini-key")?.trim();
-  if (header) return header;
+/**
+ * Writedown includes AI for every account, so all requests use the shared
+ * server-side key. Users are never asked to provide their own key.
+ */
+export async function getApiKey(): Promise<string> {
   return serverKey();
 }
 

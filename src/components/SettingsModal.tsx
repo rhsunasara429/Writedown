@@ -8,8 +8,6 @@ import {
   AlertTriangleIcon,
   CheckIcon,
   DownloadIcon,
-  ExternalLinkIcon,
-  KeyIcon,
   LoaderIcon,
   LogOutIcon,
   PaletteIcon,
@@ -22,12 +20,10 @@ interface Props {
   initialTab?: SettingsTab;
   user: PublicUser;
   aiReady: boolean;
-  hasPersonalKey: boolean;
   darkMode: boolean;
   agentCount: number;
   onClose: () => void;
   onUserUpdate: (user: PublicUser) => void;
-  onPersonalKeyChange: (key: string) => void;
   onThemeChange: (dark: boolean) => void;
   onLogout: () => void;
   onAccountDeleted: () => void;
@@ -41,7 +37,7 @@ const labelClass = "mb-1.5 block text-xs font-semibold text-ink";
 const TABS: { id: SettingsTab; label: string; icon: typeof UserIcon }[] = [
   { id: "account", label: "Account", icon: UserIcon },
   { id: "appearance", label: "Appearance", icon: PaletteIcon },
-  { id: "ai", label: "AI & keys", icon: SparkleIcon },
+  { id: "ai", label: "AI", icon: SparkleIcon },
   { id: "data", label: "Data & privacy", icon: ShieldIcon },
 ];
 
@@ -384,47 +380,12 @@ function AppearanceSection({
   );
 }
 
-function AiSection({
-  aiReady,
-  hasPersonalKey,
-  onPersonalKeyChange,
-}: {
-  aiReady: boolean;
-  hasPersonalKey: boolean;
-  onPersonalKeyChange: (key: string) => void;
-}) {
-  const [key, setKey] = useState(() =>
-    typeof window === "undefined" ? "" : (localStorage.getItem("studio-key") ?? "")
-  );
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState("");
-
-  function saveKey(event: FormEvent) {
-    event.preventDefault();
-    const trimmed = key.trim();
-    if (!trimmed) {
-      setError("Paste a Gemini API key first.");
-      return;
-    }
-    localStorage.setItem("studio-key", trimmed);
-    onPersonalKeyChange(trimmed);
-    setSaved(true);
-    setError("");
-  }
-
-  function removeKey() {
-    localStorage.removeItem("studio-key");
-    setKey("");
-    onPersonalKeyChange("");
-    setSaved(true);
-    setError("");
-  }
-
+function AiSection({ aiReady }: { aiReady: boolean }) {
   return (
     <div className="space-y-6">
       <SectionHeading
         title="AI access"
-        description="Writedown handles the AI connection so you can focus on the work."
+        description="AI is part of Writedown — there is nothing to connect or pay for."
       />
 
       <div
@@ -444,94 +405,23 @@ function AiSection({
           </span>
           <div>
             <p className="text-sm font-bold text-ink">
-              {aiReady ? "Writedown AI is included" : "Writedown AI is not configured"}
+              {aiReady ? "Writedown AI is included" : "Writedown AI is temporarily unavailable"}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted">
               {aiReady
-                ? "Your account uses Writedown's shared AI connection. You do not need an API key to build agents or chat."
-                : "This deployment does not have a shared AI key yet. Add your own free Gemini key below to keep using Writedown."}
+                ? "AI is included with your account. You do not need an API key, credit card, or any setup to build agents or chat."
+                : "We are reconnecting to the AI service. Please try again in a few minutes — no action is needed on your side."}
             </p>
           </div>
         </div>
       </div>
 
-      <form
-        onSubmit={saveKey}
-        className="rounded-2xl border border-line bg-surface p-4 sm:p-5"
-      >
-        <div className="flex items-center gap-2">
-          <KeyIcon className="h-4 w-4 text-muted" />
-          <h4 className="text-sm font-bold text-ink">
-            Personal Gemini key{" "}
-            <span className="font-normal text-muted">
-              ({aiReady ? "optional" : "required"})
-            </span>
-          </h4>
-        </div>
-        <p className="mt-1 text-xs leading-relaxed text-muted">
-          Stored only in this browser and sent with your requests. Use this if you
-          want your own quota or the shared key is unavailable.
+      <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <p className="text-xs leading-relaxed text-muted">
+          Every agent, chat, deck, and report uses Writedown&apos;s shared AI
+          connection automatically.
         </p>
-
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input
-            type="password"
-            value={key}
-            onChange={(event) => {
-              setKey(event.target.value);
-              setSaved(false);
-            }}
-            placeholder="Paste your Gemini API key"
-            className={inputClass}
-          />
-          <div className="flex shrink-0 gap-2">
-            <button
-              type="submit"
-              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong"
-            >
-              Save key
-            </button>
-            {(hasPersonalKey || key) && (
-              <button
-                type="button"
-                onClick={removeKey}
-                className="rounded-xl border border-line px-3 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-soft"
-              >
-                Remove
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <a
-            href="https://aistudio.google.com/apikey"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-strong"
-          >
-            Get a free key from Google AI Studio
-            <ExternalLinkIcon className="h-3 w-3" />
-          </a>
-          {hasPersonalKey && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-success">
-              <span className="h-1.5 w-1.5 rounded-full bg-success" />
-              Personal key active
-            </span>
-          )}
-        </div>
-
-        {error && (
-          <div className="mt-3">
-            <StatusMessage tone="error">{error}</StatusMessage>
-          </div>
-        )}
-        {saved && (
-          <div className="mt-3">
-            <StatusMessage tone="success">AI key settings updated.</StatusMessage>
-          </div>
-        )}
-      </form>
+      </div>
     </div>
   );
 }
@@ -687,12 +577,10 @@ export default function SettingsModal({
   initialTab,
   user,
   aiReady,
-  hasPersonalKey,
   darkMode,
   agentCount,
   onClose,
   onUserUpdate,
-  onPersonalKeyChange,
   onThemeChange,
   onLogout,
   onAccountDeleted,
@@ -750,13 +638,7 @@ export default function SettingsModal({
             {tab === "appearance" && (
               <AppearanceSection darkMode={darkMode} onThemeChange={onThemeChange} />
             )}
-            {tab === "ai" && (
-              <AiSection
-                aiReady={aiReady}
-                hasPersonalKey={hasPersonalKey}
-                onPersonalKeyChange={onPersonalKeyChange}
-              />
-            )}
+            {tab === "ai" && <AiSection aiReady={aiReady} />}
             {tab === "data" && (
               <DataSection
                 agentCount={agentCount}

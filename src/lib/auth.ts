@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, gt, type InferSelectModel } from "drizzle-orm";
 import { getDb } from "@/db";
-import { agents, sessions, users } from "@/db/schema";
+import { sessions, users } from "@/db/schema";
 import type { PublicUser } from "./types";
 
 type UserRow = InferSelectModel<typeof users>;
@@ -152,32 +152,13 @@ export async function getUser(req: NextRequest): Promise<PublicUser | null> {
 export interface Viewer {
   id: string;
   user: PublicUser;
-  guest: boolean;
-}
-
-export function getRequestDeviceId(req: NextRequest): string {
-  const raw = req.headers.get("x-device-id")?.trim() ?? "";
-  return /^[A-Za-z0-9-]{8,100}$/.test(raw) ? raw : "";
+  guest: false;
 }
 
 export async function getViewer(req: NextRequest): Promise<Viewer | null> {
   const session = await getSession(req);
-  if (session) return { id: session.user.id, user: session.user, guest: false };
-
-  const deviceId = getRequestDeviceId(req);
-  if (!deviceId) return null;
-
-  return {
-    id: deviceId,
-    guest: true,
-    user: {
-      id: deviceId,
-      name: "Guest",
-      email: "",
-      createdAt: Date.now(),
-      guest: true,
-    },
-  };
+  if (!session) return null;
+  return { id: session.user.id, user: session.user, guest: false };
 }
 
 export function setSessionCookie(
@@ -206,17 +187,4 @@ export function clearSessionCookie(res: NextResponse): void {
     path: "/",
     maxAge: 0,
   });
-}
-
-export async function claimDeviceAgents(
-  userId: string,
-  deviceId: string | undefined
-): Promise<void> {
-  const id = deviceId?.trim() ?? "";
-  if (!id || id.length > 100) return;
-  const db = await getDb();
-  await db
-    .update(agents)
-    .set({ ownerId: userId })
-    .where(eq(agents.ownerId, id));
 }

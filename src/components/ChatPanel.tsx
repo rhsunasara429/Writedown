@@ -200,9 +200,10 @@ export default function ChatPanel({
                 <div className="min-w-0 max-w-[88%] sm:max-w-[80%]">
                   <div className="rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-ink shadow-sm">
                     {message.content}
-                    {message.artifacts.map((artifact, index) => (
-                      <ArtifactCard key={index} artifact={artifact} />
-                    ))}
+                    {Array.isArray(message.artifacts) &&
+                      message.artifacts.map((artifact, index) => (
+                        <ArtifactCard key={index} artifact={artifact} />
+                      ))}
                   </div>
                 </div>
               </div>

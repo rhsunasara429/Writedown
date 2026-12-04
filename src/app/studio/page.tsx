@@ -10,8 +10,8 @@ import type {
 } from "@/lib/types";
 import { ApiError, apiFetch } from "@/lib/client";
 import { extractText } from "@/lib/extract";
+import { useGuestWorkspace, type GuestWorkspace } from "@/lib/workspace/guest-store";
 import AgentSidebar, { type NavTab } from "@/components/AgentSidebar";
-import AuthScreen from "@/components/AuthScreen";
 import ChatPanel from "@/components/ChatPanel";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import CreateAgentModal from "@/components/CreateAgentModal";
@@ -37,18 +37,20 @@ function prefersDark(): boolean {
 }
 
 export default function Home() {
+  // Auth state
   const [user, setUser] = useState<PublicUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [aiReady, setAiReady] = useState(false);
-  const [hasPersonalKey, setHasPersonalKey] = useState(() =>
-    typeof window === "undefined"
-      ? false
-      : Boolean(localStorage.getItem("studio-key"))
-  );
   const [darkMode, setDarkMode] = useState(prefersDark);
   const activeRequestRef = useRef(0);
 
+  // Guest workspace (in-memory, cleared on refresh)
+  const guestWorkspace = useGuestWorkspace();
+
+  // Server-side agents (for authenticated users)
   const [agents, setAgents] = useState<Agent[]>([]);
+
+  // Shared UI state (works for both auth and guest)
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>("home");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -65,10 +67,20 @@ export default function Home() {
 
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("account");
+  const [showAuth, setShowAuth] = useState(false);
 
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
   const [savingAgent, setSavingAgent] = useState(false);
   const [editError, setEditError] = useState("");
+
+  // Fallback guest user for components that require PublicUser
+  const guestUser = useMemo<PublicUser>(() => ({
+    id: "guest",
+    name: "Guest",
+    email: "guest@local",
+    createdAt: 0,
+    guest: true,
+  }), []);
 
   const [deleteTarget, setDeleteTarget] = useState<Agent | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -78,7 +90,19 @@ export default function Home() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
+  // Migration state
+  const [migrating, setMigrating] = useState(false);
+  const [migrationError, setMigrationError] = useState("");
+
+  // Determine which data source to use
+  // user === null means unauthenticated (guest mode)
+  // user !== null means authenticated
+  const isGuest = user === null;
+  // When guest, use guest workspace agents; when auth, use server agents
+  const effectiveAgents = isGuest ? guestWorkspace.workspace.agents : agents;
+
   const refreshAgents = useCallback(async () => {
+    if (isGuest) return; // Guest agents are in memory
     setLoadingAgents(true);
     try {
       const data = await apiFetch<{ agents: Agent[] }>("/api/agents");
@@ -90,9 +114,10 @@ export default function Home() {
     } finally {
       setLoadingAgents(false);
     }
-  }, []);
+  }, [isGuest]);
 
   const refreshFiles = useCallback(async () => {
+    if (isGuest) return; // Guest uploads are in memory
     setLoadingFiles(true);
     try {
       const data = await apiFetch<{ uploads: UploadRecord[] }>("/api/uploads");
@@ -104,7 +129,7 @@ export default function Home() {
     } finally {
       setLoadingFiles(false);
     }
-  }, []);
+  }, [isGuest]);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,20 +141,47 @@ export default function Home() {
         if (cancelled) return;
         setUser(data.user);
         setAiReady(data.aiReady);
-        await refreshAgents();
+        if (!data.user?.guest) {
+          await refreshAgents();
+        }
       } catch {
         if (!cancelled) {
+          // Not authenticated - will use guest workspace
           setUser(null);
           setLoadingAgents(false);
         }
       } finally {
-        if (!cancelled) setAuthChecked(true);
+        if (!cancelled) {
+          setAuthChecked(true);
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
   }, [refreshAgents]);
+
+  useEffect(() => {
+    // AI is included for everyone, including guests. Fetch its status even when
+    // there is no session so the UI never asks guests for a key.
+    try {
+      localStorage.removeItem("studio-key");
+    } catch {
+      // Storage can be unavailable in private browsing; nothing to clean up.
+    }
+
+    let cancelled = false;
+    apiFetch<{ aiReady: boolean }>("/api/ai/status", { cache: "no-store" })
+      .then((data) => {
+        if (!cancelled) setAiReady(data.aiReady);
+      })
+      .catch(() => {
+        // Authenticated sessions still receive aiReady from /api/auth/me.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
@@ -152,7 +204,8 @@ export default function Home() {
     setLoadingAgents(false);
     setSending(false);
     setUploading(false);
-  }, []);
+    guestWorkspace.reset();
+  }, [guestWorkspace]);
 
   useEffect(() => {
     function onUnauthorized() {
@@ -163,14 +216,26 @@ export default function Home() {
   }, [resetWorkspace]);
 
   const activeAgent = useMemo(
-    () => agents.find((agent) => agent.id === activeId) ?? null,
-    [agents, activeId]
+    () => effectiveAgents.find((agent) => agent.id === activeId) ?? null,
+    [effectiveAgents, activeId]
   );
 
   async function selectAgent(id: string) {
     const requestId = activeRequestRef.current + 1;
     activeRequestRef.current = requestId;
     setActiveId(id);
+    
+    if (isGuest) {
+      // Guest: load from memory
+      const agentMessages = guestWorkspace.workspace.messages[id] ?? [];
+      const agentUploads = guestWorkspace.workspace.uploads[id] ?? [];
+      if (activeRequestRef.current !== requestId) return;
+      setMessages(agentMessages);
+      setUploads(agentUploads);
+      return;
+    }
+
+    // Authenticated: load from server
     setMessages([]);
     setUploads([]);
     try {
@@ -211,12 +276,49 @@ export default function Home() {
     localStorage.setItem("studio-theme", dark ? "dark" : "light");
   }
 
-  function handleAuthenticated(nextUser: PublicUser, nextAiReady: boolean) {
+  async function handleAuthenticated(nextUser: PublicUser, nextAiReady: boolean, guestWorkspaceData?: GuestWorkspace) {
     setUser(nextUser);
     setAiReady(nextAiReady);
     setActiveTab("home");
     setActiveId(null);
     setAuthChecked(true);
+
+    // If we have guest workspace data, migrate it to the authenticated account
+    if (guestWorkspaceData && guestWorkspaceData.agents.length > 0) {
+      setMigrating(true);
+      setMigrationError("");
+      try {
+        const response = await fetch("/api/auth/migrate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            agents: guestWorkspaceData.agents,
+            messages: guestWorkspaceData.messages,
+            uploads: guestWorkspaceData.uploads,
+          }),
+        });
+
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new ApiError(data.error ?? "Migration failed.", response.status);
+        }
+
+        const data = await response.json();
+        // Add migrated agents to the server-side agents list
+        if (data.agents && data.agents.length > 0) {
+          setAgents((current) => [...data.agents, ...current]);
+        }
+
+        // Migration successful - clear guest workspace
+        guestWorkspace.reset();
+      } catch (err) {
+        setMigrationError(err instanceof Error ? err.message : "Migration failed. Your guest work is preserved.");
+        // Don't clear guest workspace on failure - user can retry
+      } finally {
+        setMigrating(false);
+      }
+    }
+
     void refreshAgents();
   }
 
@@ -226,14 +328,10 @@ export default function Home() {
     } catch {
       // The local session is cleared either way.
     }
-    localStorage.removeItem("studio-key");
-    setHasPersonalKey(false);
     resetWorkspace();
   }
 
   function handleAccountDeleted() {
-    localStorage.removeItem("studio-key");
-    setHasPersonalKey(false);
     resetWorkspace();
   }
 
@@ -260,20 +358,36 @@ export default function Home() {
     setCreateError("");
     setError("");
     try {
-      const data = await apiFetch<{ agent: Agent }>("/api/agents", {
-        method: "POST",
-        body: JSON.stringify({ description }),
-      });
-      setAgents((current) => [data.agent, ...current]);
-      clearActive();
-      setActiveId(data.agent.id);
-      setActiveTab("home");
+      if (isGuest) {
+        // Guest: create agent in memory via guest API
+        const response = await fetch("/api/guest/design", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ description }),
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new ApiError(data.error ?? "Could not create the agent.", response.status);
+        }
+        const data = await response.json();
+        const guestAgent = data.agent;
+        guestWorkspace.addAgent(guestAgent);
+        clearActive();
+        setActiveId(guestAgent.id);
+        setActiveTab("home");
+      } else {
+        // Authenticated: create agent on server
+        const data = await apiFetch<{ agent: Agent }>("/api/agents", {
+          method: "POST",
+          body: JSON.stringify({ description }),
+        });
+        setAgents((current) => [data.agent, ...current]);
+        clearActive();
+        setActiveId(data.agent.id);
+        setActiveTab("home");
+      }
       setShowCreate(false);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 503) {
-        setShowCreate(false);
-        openSettings("ai");
-      }
       setCreateError(messageOf(err, "Could not create the agent."));
     } finally {
       setCreateBusy(false);
@@ -293,14 +407,21 @@ export default function Home() {
     setSavingAgent(true);
     setEditError("");
     try {
-      const data = await apiFetch<{ agent: Agent }>(`/api/agents/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(patch),
-      });
-      setAgents((current) =>
-        current.map((agent) => (agent.id === id ? data.agent : agent))
-      );
-      setEditingAgent(null);
+      if (isGuest) {
+        // Guest: update in memory
+        guestWorkspace.updateAgent(id, patch);
+        setEditingAgent(null);
+      } else {
+        // Authenticated: update on server
+        const data = await apiFetch<{ agent: Agent }>(`/api/agents/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(patch),
+        });
+        setAgents((current) =>
+          current.map((agent) => (agent.id === id ? data.agent : agent))
+        );
+        setEditingAgent(null);
+      }
     } catch (err) {
       setEditError(messageOf(err, "Could not save the agent."));
     } finally {
@@ -313,15 +434,26 @@ export default function Home() {
     setDeleteBusy(true);
     setDeleteError("");
     try {
-      await apiFetch(`/api/agents/${deleteTarget.id}`, { method: "DELETE" });
-      setAgents((current) =>
-        current.filter((agent) => agent.id !== deleteTarget.id)
-      );
-      if (activeId === deleteTarget.id) {
-        clearActive();
-        setActiveTab("home");
+      if (isGuest) {
+        // Guest: delete from memory
+        guestWorkspace.deleteAgent(deleteTarget.id);
+        if (activeId === deleteTarget.id) {
+          clearActive();
+          setActiveTab("home");
+        }
+        setDeleteTarget(null);
+      } else {
+        // Authenticated: delete on server
+        await apiFetch(`/api/agents/${deleteTarget.id}`, { method: "DELETE" });
+        setAgents((current) =>
+          current.filter((agent) => agent.id !== deleteTarget.id)
+        );
+        if (activeId === deleteTarget.id) {
+          clearActive();
+          setActiveTab("home");
+        }
+        setDeleteTarget(null);
       }
-      setDeleteTarget(null);
     } catch (err) {
       setDeleteError(messageOf(err, "Could not delete the agent."));
     } finally {
@@ -342,23 +474,53 @@ export default function Home() {
     setSending(true);
     setError("");
     try {
-      const data = await apiFetch<{
-        reply: string;
-        artifacts: ChatMessage["artifacts"];
-      }>(`/api/agents/${activeAgent.id}/chat`, {
-        method: "POST",
-        body: JSON.stringify({ message: text }),
-      });
-      setMessages((current) => [
-        ...current,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: data.reply,
-          artifacts: data.artifacts,
-          createdAt: Date.now(),
-        },
-      ]);
+      if (isGuest) {
+        // Guest: use guest chat API
+        const history = messages.map((m) => ({
+          role: m.role,
+          content: m.content,
+        }));
+        const response = await fetch(`/api/guest/chat/${activeAgent.id}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            agent: activeAgent,
+            history,
+            uploads: uploads.map((u) => ({ filename: u.filename, content: u.content })),
+            message: text,
+          }),
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new ApiError(data.error ?? "The agent failed to respond.", response.status);
+        }
+        const data = await response.json();
+        
+        // Replace optimistic with actual messages
+        setMessages(data.messages);
+        
+        // Update guest workspace
+        guestWorkspace.setMessages(activeAgent.id, data.messages);
+      } else {
+        // Authenticated: use server chat API
+        const data = await apiFetch<{
+          reply: string;
+          artifacts: ChatMessage["artifacts"];
+        }>(`/api/agents/${activeAgent.id}/chat`, {
+          method: "POST",
+          body: JSON.stringify({ message: text }),
+        });
+        setMessages((current) => [
+          ...current,
+          {
+            id: crypto.randomUUID(),
+            role: "assistant",
+            content: data.reply,
+            artifacts: data.artifacts,
+            createdAt: Date.now(),
+          },
+        ]);
+      }
     } catch (err) {
       setError(messageOf(err, "The agent failed to respond."));
     } finally {
@@ -372,12 +534,29 @@ export default function Home() {
     setError("");
     try {
       const text = await extractText(file);
-      const data = await apiFetch<{ upload: UploadRecord }>(
-        `/api/agents/${activeAgent.id}/uploads`,
-        { method: "POST", body: JSON.stringify({ filename: file.name, text }) }
-      );
-      setUploads((current) => [data.upload, ...current]);
-      void refreshFiles();
+      if (isGuest) {
+        // Guest: store upload in memory
+        const uploadRecord: UploadRecord = {
+          id: crypto.randomUUID(),
+          filename: file.name,
+          createdAt: Date.now(),
+          charCount: text.length,
+          agentId: activeAgent.id,
+          agentName: activeAgent.name,
+          agentEmoji: activeAgent.emoji,
+          content: text,
+        };
+        guestWorkspace.addUpload(activeAgent.id, uploadRecord);
+        setUploads((current) => [uploadRecord, ...current]);
+      } else {
+        // Authenticated: upload to server
+        const data = await apiFetch<{ upload: UploadRecord }>(
+          `/api/agents/${activeAgent.id}/uploads`,
+          { method: "POST", body: JSON.stringify({ filename: file.name, text }) }
+        );
+        setUploads((current) => [data.upload, ...current]);
+        void refreshFiles();
+      }
     } catch (err) {
       setError(messageOf(err, "Could not read that file."));
     } finally {
@@ -386,9 +565,15 @@ export default function Home() {
   }
 
   async function handleDeleteUpload(upload: UploadRecord) {
-    await apiFetch(`/api/uploads/${upload.id}`, { method: "DELETE" });
-    setAllUploads((current) => current.filter((item) => item.id !== upload.id));
-    setUploads((current) => current.filter((item) => item.id !== upload.id));
+    if (isGuest) {
+      // Guest: remove from memory (filter it out)
+      setUploads((current) => current.filter((item) => item.id !== upload.id));
+      setAllUploads((current) => current.filter((item) => item.id !== upload.id));
+    } else {
+      await apiFetch(`/api/uploads/${upload.id}`, { method: "DELETE" });
+      setAllUploads((current) => current.filter((item) => item.id !== upload.id));
+      setUploads((current) => current.filter((item) => item.id !== upload.id));
+    }
   }
 
   if (!authChecked) {
@@ -404,23 +589,18 @@ export default function Home() {
     );
   }
 
-  if (!user) {
-    return <AuthScreen onAuthenticated={handleAuthenticated} />;
-  }
-
   const section =
     activeTab === "home" ? "Home" : activeTab === "history" ? "My agents" : "Files";
 
   return (
     <div className="flex h-dvh overflow-hidden bg-paper text-ink">
       <AgentSidebar
-        user={user}
-        agents={agents}
+        user={user ?? guestUser}
+        agents={effectiveAgents}
         activeId={activeId}
         activeTab={activeTab}
         loading={loadingAgents}
         aiReady={aiReady}
-        hasPersonalKey={hasPersonalKey}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         onNavigate={navigate}
@@ -439,30 +619,59 @@ export default function Home() {
           section={activeAgent ? "Agent" : section}
           detail={activeAgent?.name}
           aiReady={aiReady}
-          hasPersonalKey={hasPersonalKey}
           darkMode={darkMode}
           onOpenMobile={() => setMobileOpen(true)}
           onToggleTheme={() => applyTheme(!darkMode)}
+          user={user}
+          onSaveStudio={() => setShowAuth(true)}
         />
 
-        {user?.guest && <GuestBanner user={user} />}
+        {user === null && (
+          <GuestBanner
+            user={{ guest: true }}
+            onSignUp={handleAuthenticated}
+            guestWorkspace={guestWorkspace.workspace}
+            showAuth={showAuth}
+            setShowAuth={setShowAuth}
+          />
+        )}
 
         {error && (
           <div className="flex items-center justify-between gap-3 border-b border-danger/20 bg-danger/8 px-4 py-2 text-xs text-danger sm:px-6">
             <span className="min-w-0 truncate">{error}</span>
+            <button
+              onClick={() => setError("")}
+              className="shrink-0 font-semibold hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {migrating && (
+          <div className="flex items-center justify-center gap-3 border-b border-primary/20 bg-primary/8 px-4 py-2 text-xs text-primary sm:px-6">
+            <span className="inline-flex items-center gap-1.5">
+              <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
+              Saving your studio to your new account…
+            </span>
+          </div>
+        )}
+
+        {migrationError && (
+          <div className="flex items-center justify-between gap-3 border-b border-danger/20 bg-danger/8 px-4 py-2 text-xs text-danger sm:px-6">
+            <span className="min-w-0 truncate">{migrationError}</span>
             <div className="flex shrink-0 items-center gap-3">
-              {(error.toLowerCase().includes("ai") ||
-                error.toLowerCase().includes("key") ||
-                error.toLowerCase().includes("gemini")) && (
-                <button
-                  onClick={() => openSettings("ai")}
-                  className="font-semibold hover:underline"
-                >
-                  AI settings
-                </button>
-              )}
               <button
-                onClick={() => setError("")}
+                onClick={() => {
+                  setMigrationError("");
+                  handleAuthenticated(user!, aiReady, guestWorkspace.workspace);
+                }}
+                className="font-semibold hover:underline"
+              >
+                Retry
+              </button>
+              <button
+                onClick={() => setMigrationError("")}
                 className="font-semibold hover:underline"
               >
                 Dismiss
@@ -485,7 +694,7 @@ export default function Home() {
           />
         ) : activeTab === "history" ? (
           <HistoryView
-            agents={agents}
+            agents={effectiveAgents}
             onCreate={() => {
               setCreateError("");
               setShowCreate(true);
@@ -496,7 +705,7 @@ export default function Home() {
           />
         ) : activeTab === "files" ? (
           <FilesView
-            agents={agents}
+            agents={effectiveAgents}
             uploads={allUploads}
             loading={loadingFiles}
             onOpenAgent={(id) => void selectAgent(id)}
@@ -508,8 +717,8 @@ export default function Home() {
           />
         ) : (
           <Dashboard
-            user={user}
-            agents={agents}
+            user={user ?? guestUser}
+            agents={effectiveAgents}
             busy={createBusy}
             error={createError}
             onCreate={handleCreate}
@@ -556,14 +765,12 @@ export default function Home() {
       {showSettings && (
         <SettingsModal
           initialTab={settingsTab}
-          user={user}
+          user={user ?? guestUser}
           aiReady={aiReady}
-          hasPersonalKey={hasPersonalKey}
           darkMode={darkMode}
-          agentCount={agents.length}
+          agentCount={effectiveAgents.length}
           onClose={() => setShowSettings(false)}
           onUserUpdate={setUser}
-          onPersonalKeyChange={(key) => setHasPersonalKey(Boolean(key))}
           onThemeChange={applyTheme}
           onLogout={() => void handleLogout()}
           onAccountDeleted={handleAccountDeleted}

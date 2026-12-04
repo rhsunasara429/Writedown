@@ -4,7 +4,6 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import {
-  claimDeviceAgents,
   createSession,
   hashPassword,
   setSessionCookie,
@@ -22,7 +21,6 @@ const signupSchema = z.object({
     .max(254)
     .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email address."),
   password: z.string().min(8, "Use at least 8 characters.").max(200),
-  deviceId: z.string().max(100).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -32,7 +30,7 @@ export async function POST(req: NextRequest) {
     return jsonError(parsed.error.issues[0]?.message ?? "Check your details.", 400);
   }
 
-  const { name, email, password, deviceId } = parsed.data;
+  const { name, email, password } = parsed.data;
   const db = await getDb();
 
   const [existing] = await db
@@ -58,7 +56,6 @@ export async function POST(req: NextRequest) {
     return jsonError("An account with this email already exists. Try signing in.", 409);
   }
 
-  await claimDeviceAgents(row.id, deviceId);
   const { token, expiresAt } = await createSession(row.id);
   const res = NextResponse.json({
     user: toPublicUser(row),

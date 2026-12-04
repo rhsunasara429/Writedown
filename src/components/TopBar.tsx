@@ -1,27 +1,30 @@
 "use client";
 
-import { MenuIcon, MoonIcon, SunIcon } from "./Icons";
+import { MenuIcon, MoonIcon, SunIcon, ShieldIcon, ArrowRightIcon } from "./Icons";
 
 interface Props {
   section: string;
   detail?: string;
   aiReady: boolean;
-  hasPersonalKey: boolean;
   darkMode: boolean;
   onOpenMobile: () => void;
   onToggleTheme: () => void;
+  user: { guest?: boolean } | null;
+  onSaveStudio?: () => void;
 }
 
 export default function TopBar({
   section,
   detail,
   aiReady,
-  hasPersonalKey,
   darkMode,
   onOpenMobile,
   onToggleTheme,
+  user,
+  onSaveStudio,
 }: Props) {
-  const aiLabel = aiReady ? "AI included" : hasPersonalKey ? "Personal key" : "AI needs a key";
+  const aiLabel = aiReady ? "AI included" : "AI temporarily unavailable";
+  const isGuest = user === null;
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-surface/80 px-4 backdrop-blur-md sm:px-6">
@@ -33,9 +36,9 @@ export default function TopBar({
         >
           <MenuIcon className="h-4 w-4" />
         </button>
-        <div className="flex min-w-0 items-center gap-2 text-xs font-medium">
-          <span className="hidden text-muted sm:inline">Studio</span>
-          <span className="hidden text-line sm:inline">/</span>
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden text-xs font-medium">
+          <span className="hidden text-muted xl:inline">Studio</span>
+          <span className="hidden text-line xl:inline">/</span>
           <span className="truncate font-semibold text-ink">{section}</span>
           {detail && (
             <>
@@ -47,10 +50,41 @@ export default function TopBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        {/* Guest mode notice */}
+        {isGuest && onSaveStudio && (
+          <>
+            {/* Small screens: just the save action */}
+            <button
+              type="button"
+              onClick={onSaveStudio}
+              className="inline-flex items-center gap-2 rounded-full bg-lime px-4 py-2 text-[13px] font-semibold text-[#0b0c11] shadow-[0_2px_16px_rgba(215,247,91,0.28)] transition hover:bg-lime/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 lg:hidden"
+            >
+              <ShieldIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Save Studio
+            </button>
+            {/* Desktop: prominent one-line pill */}
+            <div className="hidden items-center gap-2.5 rounded-full border border-lime/40 bg-lime/10 py-1 pl-3.5 pr-1 shadow-[0_0_22px_rgba(215,247,91,0.12)] lg:inline-flex dark:border-lime/35 dark:bg-lime/10">
+              <ShieldIcon className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
+              <span className="whitespace-nowrap text-sm">
+                <span className="font-semibold text-ink">Guest workspace</span>
+                <span className="text-muted"> — agents reset on refresh</span>
+              </span>
+              <button
+                type="button"
+                onClick={onSaveStudio}
+                className="group ml-1 inline-flex items-center gap-1.5 rounded-full bg-lime px-4 py-1.5 text-sm font-semibold text-[#0b0c11] shadow-[0_2px_14px_rgba(215,247,91,0.3)] transition hover:bg-lime/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2"
+              >
+                Save Studio
+                <ArrowRightIcon className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            </div>
+          </>
+        )}
+
         <span className="hidden items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-muted sm:inline-flex">
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              aiReady || hasPersonalKey ? "bg-success" : "bg-amber-400"
+              aiReady ? "bg-success" : "bg-amber-400"
             }`}
           />
           {aiLabel}

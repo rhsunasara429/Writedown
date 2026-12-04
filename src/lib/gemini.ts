@@ -27,14 +27,16 @@ interface GenerateOptions {
   temperature?: number;
 }
 
+// Ordered by availability: the first three respond consistently today, while
+// the newer flash models are kept as fallbacks for when they roll out.
 const MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3-flash-preview",
   "gemini-3.8-flash",
   "gemini-3.7-flash",
   "gemini-3.6-flash",
   "gemini-3.5-flash",
-  "gemini-3-flash-preview",
-  "gemini-3.1-flash-lite",
-  "gemini-3.5-flash-lite",
 ];
 
 async function callModel(
@@ -91,7 +93,7 @@ export async function geminiGenerate(options: GenerateOptions): Promise<GeminiPa
 
   if (messages.some((message) => /: (401|403)\b/.test(message))) {
     throw new Error(
-      "The AI key is invalid or no longer has access. Add a valid Gemini key in Settings."
+      "Writedown AI is temporarily unavailable. Please try again in a moment."
     );
   }
   if (messages.some((message) => /: (429|503)\b/.test(message))) {

@@ -57,7 +57,7 @@ export const FAQ_ITEMS: readonly FAQItem[] = [
     id: "key",
     question: "Do I need my own API key?",
     answer:
-      "No. AI is included through the studio, so there is no API key to set up and no credit card to sign up. Power users can optionally connect their own Gemini key in settings for extra capacity.",
+      "No. AI is included with every Writedown account, so there is no API key to set up and no credit card required.",
   },
   {
     id: "output",

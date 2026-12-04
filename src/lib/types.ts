@@ -107,6 +107,7 @@ export interface UploadRecord {
   agentId?: string;
   agentName?: string;
   agentEmoji?: string;
+  content?: string; // Only populated for guest uploads (stored in memory)
 }
 
 export const agentSpecSchema = z.object({
