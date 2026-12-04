@@ -17,6 +17,11 @@ export const metadata: Metadata = {
   title: "Writedown — Build your own AI agents for academic tasks",
   description:
     "Build reusable AI agents for presentations, reports, study, and research. Completely free during beta.",
+  icons: {
+    icon: "/favicon.svg",
+    shortcut: "/favicon.ico",
+    apple: "/favicon.svg",
+  },
 };
 
 export const viewport: Viewport = {
