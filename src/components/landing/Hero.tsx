@@ -195,7 +195,7 @@ export default function Hero() {
                   </span>
                 </div>
                 <button
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent-lime/10 px-3 py-1.5 text-xs font-semibold text-accent-lime transition-colors hover:bg-accent-lime/20"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent-lime/10 px-4 py-3 text-sm font-semibold text-accent-lime transition-colors hover:bg-accent-lime/20"
                   type="button"
                 >
                   <ArrowRightIcon className="h-3 w-3" />

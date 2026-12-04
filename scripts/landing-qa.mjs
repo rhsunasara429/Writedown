@@ -27,7 +27,6 @@ const SECTION_IDS = [
   "skills",
   "how-it-works",
   "workspace",
-  "templates",
   "pricing",
   "faq",
   "final-cta",
@@ -280,7 +279,7 @@ async function runResponsiveChecks(browser, viewport) {
   const revealed = await page.evaluate(() =>
     [
       ...document.querySelectorAll(
-        "#skills article, #templates article, #pricing article, #workspace [role=img]",
+        "#skills article, #pricing article, #workspace [role=img]",
       ),
     ]
       .filter((el) => {
