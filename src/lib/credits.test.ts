@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AGENT_COMPLEXITY_CREDIT_COSTS,
   agentCategoryFromSkills,
+  agentCreationCostEstimate,
   chargeForExecutionUsage,
   CreditEngine,
   type CreditStore,
@@ -10,6 +11,10 @@ import {
   InsufficientCreditsError,
   remainingTaskEstimates,
   STARTER_CREDITS,
+  studentAgentKeyFromSkills,
+  studentTaskCostEstimateForSkills,
+  studentTaskCostEstimates,
+  studentTaskEstimates,
   TOKENS_PER_CREDIT,
 } from "./credits";
 
@@ -357,7 +362,11 @@ describe("concurrency and balance protection", () => {
 
     await expect(
       engine.deduct({ userId, executionId: "exec-x", amount: 100, reason: "big" })
-    ).rejects.toBeInstanceOf(InsufficientCreditsError);
+    ).rejects.toMatchObject({
+      name: "InsufficientCreditsError",
+      requiredCredits: 100,
+      availableCredits: 50,
+    });
 
     expect(await engine.getBalance(userId)).toBe(50);
     expect(store.transactions).toHaveLength(0);
@@ -435,5 +444,44 @@ describe("student-facing estimates", () => {
     for (const meta of Object.values(estimates)) {
       expect(meta.remaining).toBe(0);
     }
+  });
+
+  it("publishes estimates for exactly the four student-facing task types", () => {
+    const estimates = studentTaskEstimates(STARTER_CREDITS);
+    expect(Object.keys(estimates)).toEqual([
+      "study_coach",
+      "research_scout",
+      "slide_builder",
+      "report_writer",
+    ]);
+    expect(estimates.study_coach.remaining).toBe(115);
+    expect(estimates.research_scout.remaining).toBe(40);
+    expect(estimates.slide_builder.remaining).toBe(20);
+    expect(estimates.report_writer.remaining).toBe(25);
+  });
+
+  it("publishes backend-owned task cost estimates without token details", () => {
+    const costs = studentTaskCostEstimates();
+    expect(costs.study_coach.estimatedCredits).toBe(67);
+    expect(costs.research_scout.estimatedCredits).toBe(193);
+    expect(costs.slide_builder.estimatedCredits).toBe(421);
+    expect(costs.report_writer.estimatedCredits).toBe(331);
+    expect(costs.slide_builder.minCredits).toBe(341);
+    expect(costs.slide_builder.maxCredits).toBe(504);
+    expect(agentCreationCostEstimate()).toEqual({
+      estimatedCredits: 57,
+      minCredits: 54,
+      maxCredits: 57,
+    });
+  });
+
+  it("maps agent skills to the conservative student task estimate", () => {
+    expect(studentAgentKeyFromSkills(["chat"])).toBe("study_coach");
+    expect(studentAgentKeyFromSkills(["web", "chat"])).toBe("research_scout");
+    expect(studentAgentKeyFromSkills(["report", "web"])).toBe("report_writer");
+    expect(studentAgentKeyFromSkills(["ppt", "report", "web"])).toBe(
+      "slide_builder"
+    );
+    expect(studentTaskCostEstimateForSkills(["web"]).estimatedCredits).toBe(193);
   });
 });

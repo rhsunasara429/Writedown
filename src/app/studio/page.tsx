@@ -8,6 +8,10 @@ import type {
   SettingsTab,
   UploadRecord,
 } from "@/lib/types";
+import type {
+  CreditBalanceResponse,
+  CreditOutcome,
+} from "@/lib/credit-types";
 import { ApiError, apiFetch } from "@/lib/client";
 import { extractText } from "@/lib/extract";
 import { useGuestWorkspace, type GuestWorkspace } from "@/lib/workspace/guest-store";
@@ -22,13 +26,19 @@ import GuestBanner from "@/components/GuestBanner";
 import HistoryView from "@/components/HistoryView";
 import SettingsModal from "@/components/SettingsModal";
 import TopBar from "@/components/TopBar";
-import CreditBalanceDisplay, {
-  CreditDetailsModal,
-} from "@/components/CreditBalanceDisplay";
+import { CreditDetailsModal } from "@/components/CreditBalanceDisplay";
+import CreditTaskNotice from "@/components/CreditTaskNotice";
 import { LogoMark } from "@/components/Brand";
 
 function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
+}
+
+async function loadCreditBalance(agentId?: string): Promise<CreditBalanceResponse> {
+  const query = agentId ? `?agentId=${encodeURIComponent(agentId)}` : "";
+  return apiFetch<CreditBalanceResponse>(`/api/credits/balance${query}`, {
+    cache: "no-store",
+  });
 }
 
 function prefersDark(): boolean {
@@ -46,11 +56,10 @@ export default function Home() {
   const [aiReady, setAiReady] = useState(false);
   const [darkMode, setDarkMode] = useState(prefersDark);
   const activeRequestRef = useRef(0);
-  const [credits, setCredits] = useState<number | null>(null);
-  const [creditsDetails, setCreditsDetails] = useState<{
-    credits: number;
-    tasksRemaining: Record<string, { label: string; unit: string; remaining: number }>;
-  } | null>(null);
+  const [creditBalance, setCreditBalance] = useState<CreditBalanceResponse | null>(
+    null
+  );
+  const [creditOutcome, setCreditOutcome] = useState<CreditOutcome | null>(null);
 
   // Guest workspace (in-memory, cleared on refresh)
   const guestWorkspace = useGuestWorkspace();
@@ -195,57 +204,41 @@ export default function Home() {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
 
+  const refreshCredits = useCallback(
+    async (agentId?: string) => {
+      if (!user || user.guest) return;
+      try {
+        const data = await loadCreditBalance(agentId);
+        setCreditBalance(data);
+      } catch {
+        // Keep the last backend-confirmed balance during a transient failure.
+      }
+    },
+    [user]
+  );
+
   useEffect(() => {
-    if (isGuest || !user) return;
+    if (!user || user.guest) return;
+    let cancelled = false;
     (async () => {
       try {
-        const data = await apiFetch<{ credits: number }>("/api/credits/balance", {
-          cache: "no-store",
-        });
-        setCredits(data.credits);
-      } catch (_err) {
-        if (!(_err instanceof ApiError && _err.status === 401)) {
-          // Keep the last known balance; a transient error should not blank it.
-        }
+        const data = await loadCreditBalance(activeId ?? undefined);
+        if (!cancelled) setCreditBalance(data);
+      } catch {
+        // Keep the last backend-confirmed balance during a transient failure.
       }
     })();
-  }, [isGuest, user]);
-
-  const refreshCreditsDetails = useCallback(async () => {
-    if (isGuest) return;
-    try {
-      const data = await apiFetch<{
-        credits: number;
-        tasksRemaining: Record<string, { label: string; unit: string; remaining: number }>;
-      }>("/api/credits/balance", { cache: "no-store" });
-      setCreditsDetails(data);
-    } catch (_err) {
-      if (!(_err instanceof ApiError && _err.status === 401)) {
-        // Ignore transient errors
-      }
-    }
-  }, [isGuest]);
-
-  const refreshCredits = useCallback(async () => {
-    if (isGuest) return;
-    try {
-      const data = await apiFetch<{ credits: number }>("/api/credits/balance", {
-        cache: "no-store",
-      });
-      setCredits(data.credits);
-    } catch (_err) {
-      if (!(_err instanceof ApiError && _err.status === 401)) {
-        // Ignore transient errors
-      }
-    }
-  }, [isGuest]);
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId, user]);
 
   const [showCreditsModal, setShowCreditsModal] = useState(false);
 
   const handleOpenCredits = useCallback(() => {
-    void refreshCreditsDetails();
     setShowCreditsModal(true);
-  }, [refreshCreditsDetails]);
+    void refreshCredits(activeId ?? undefined);
+  }, [activeId, refreshCredits]);
 
   const resetWorkspace = useCallback(() => {
     activeRequestRef.current += 1;
@@ -261,6 +254,8 @@ export default function Home() {
     setEditingAgent(null);
     setDeleteTarget(null);
     setError("");
+    setCreditBalance(null);
+    setCreditOutcome(null);
     setLoadingAgents(false);
     setSending(false);
     setUploading(false);
@@ -284,6 +279,7 @@ export default function Home() {
     const requestId = activeRequestRef.current + 1;
     activeRequestRef.current = requestId;
     setActiveId(id);
+    setCreditOutcome(null);
     
     if (isGuest) {
       // Guest: load from memory
@@ -320,6 +316,7 @@ export default function Home() {
     setActiveTab(tab);
     setMessages([]);
     setUploads([]);
+    setCreditOutcome(null);
     if (tab === "files") void refreshFiles();
   }
 
@@ -341,6 +338,7 @@ export default function Home() {
     setAiReady(nextAiReady);
     setActiveTab("home");
     setActiveId(null);
+    setCreditOutcome(null);
     setAuthChecked(true);
 
     // If we have guest workspace data, migrate it to the authenticated account
@@ -416,6 +414,7 @@ export default function Home() {
     if (!description.trim() || createBusy) return;
     setCreateBusy(true);
     setCreateError("");
+    setCreditOutcome(null);
     setError("");
     try {
       if (isGuest) {
@@ -437,18 +436,28 @@ export default function Home() {
         setActiveTab("home");
       } else {
         // Authenticated: create agent on server
-        const data = await apiFetch<{ agent: Agent }>("/api/agents", {
-          method: "POST",
-          body: JSON.stringify({ description }),
-        });
+        const data = await apiFetch<{ agent: Agent; credit: CreditOutcome }>(
+          "/api/agents",
+          {
+            method: "POST",
+            body: JSON.stringify({ description }),
+          }
+        );
         setAgents((current) => [data.agent, ...current]);
+        setCreditOutcome(data.credit);
         clearActive();
         setActiveId(data.agent.id);
         setActiveTab("home");
       }
       setShowCreate(false);
     } catch (err) {
-      setCreateError(messageOf(err, "Could not create the agent."));
+      if (err instanceof ApiError && err.credit) {
+        setCreditOutcome(err.credit);
+        setCreateError(err.credit.message);
+      } else {
+        setCreateError(messageOf(err, "Could not create the agent."));
+      }
+      if (!isGuest) await refreshCredits();
     } finally {
       setCreateBusy(false);
     }
@@ -480,6 +489,7 @@ export default function Home() {
         setAgents((current) =>
           current.map((agent) => (agent.id === id ? data.agent : agent))
         );
+        await refreshCredits(id);
         setEditingAgent(null);
       }
     } catch (err) {
@@ -532,6 +542,7 @@ export default function Home() {
     };
     setMessages((current) => [...current, optimistic]);
     setSending(true);
+    setCreditOutcome(null);
     setError("");
     try {
       if (isGuest) {
@@ -561,11 +572,12 @@ export default function Home() {
         
         // Update guest workspace
         guestWorkspace.setMessages(activeAgent.id, data.messages);
-        } else {
+      } else {
         // Authenticated: use server chat API
         const data = await apiFetch<{
           reply: string;
           artifacts: ChatMessage["artifacts"];
+          credit: CreditOutcome;
         }>(`/api/agents/${activeAgent.id}/chat`, {
           method: "POST",
           body: JSON.stringify({ message: text }),
@@ -580,10 +592,17 @@ export default function Home() {
             createdAt: Date.now(),
           },
         ]);
-        void refreshCredits();
+        setCreditOutcome(data.credit);
+        await refreshCredits(activeAgent.id);
       }
     } catch (err) {
-      setError(messageOf(err, "The agent failed to respond."));
+      if (err instanceof ApiError && err.credit) {
+        setCreditOutcome(err.credit);
+        setError("");
+      } else {
+        setError(messageOf(err, "The agent failed to respond."));
+      }
+      if (!isGuest) await refreshCredits(activeAgent.id);
     } finally {
       setSending(false);
     }
@@ -685,12 +704,14 @@ export default function Home() {
           onToggleTheme={() => applyTheme(!darkMode)}
           user={user}
           onSaveStudio={() => setShowAuth(true)}
-          credits={credits}
+          credits={creditBalance?.credits ?? null}
           onOpenCredits={handleOpenCredits}
         />
 
-        {credits !== null && (
-          <CreditBalanceDisplay compact />
+        {creditOutcome && (
+          <div className="border-b border-line bg-surface px-4 py-2.5 sm:px-6">
+            <CreditTaskNotice outcome={creditOutcome} />
+          </div>
         )}
 
         {user === null && (
@@ -754,6 +775,11 @@ export default function Home() {
             uploads={uploads}
             sending={sending}
             uploading={uploading}
+            creditEstimate={
+              creditBalance?.activeAgent?.agentId === activeAgent.id
+                ? creditBalance.activeAgent
+                : null
+            }
             onSend={handleSend}
             onUpload={handleUpload}
             onEdit={() => openEdit(activeAgent)}
@@ -788,6 +814,8 @@ export default function Home() {
             agents={effectiveAgents}
             busy={createBusy}
             error={createError}
+            creditBalance={creditBalance}
+            onOpenCredits={handleOpenCredits}
             onCreate={handleCreate}
             onOpenAgent={(id) => void selectAgent(id)}
             onEditAgent={openEdit}
@@ -803,6 +831,8 @@ export default function Home() {
         open={showCreate}
         busy={createBusy}
         error={createError}
+        creditEstimate={creditBalance?.agentCreationCost ?? null}
+        availableCredits={creditBalance?.credits ?? null}
         onClose={() => setShowCreate(false)}
         onCreate={handleCreate}
       />
@@ -844,12 +874,11 @@ export default function Home() {
         />
       )}
 
-      {!isGuest && creditsDetails && (
+      {!isGuest && creditBalance && (
         <CreditDetailsModal
           open={showCreditsModal}
           onClose={() => setShowCreditsModal(false)}
-          credits={creditsDetails.credits}
-          tasksRemaining={creditsDetails.tasksRemaining}
+          balance={creditBalance}
         />
       )}
     </div>

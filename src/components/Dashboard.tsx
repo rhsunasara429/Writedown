@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { CreditBalanceResponse } from "@/lib/credit-types";
 import type { Agent, PublicUser } from "@/lib/types";
 import { SKILL_META } from "@/lib/types";
+import CreditBalanceDisplay from "./CreditBalanceDisplay";
 import {
   ArrowRightIcon,
   GlobeIcon,
@@ -18,6 +20,8 @@ interface Props {
   agents: Agent[];
   busy: boolean;
   error: string;
+  creditBalance: CreditBalanceResponse | null;
+  onOpenCredits?: () => void;
   onCreate: (description: string) => Promise<void>;
   onOpenAgent: (id: string) => void;
   onEditAgent: (agent: Agent) => void;
@@ -111,6 +115,8 @@ export default function Dashboard({
   agents,
   busy,
   error,
+  creditBalance,
+  onOpenCredits,
   onCreate,
   onOpenAgent,
   onEditAgent,
@@ -160,6 +166,15 @@ export default function Dashboard({
             <ArrowRightIcon className="h-3.5 w-3.5 text-muted" />
           </button>
         </div>
+
+        {creditBalance && (
+          <div className="animate-fade-up mt-6">
+            <CreditBalanceDisplay
+              balance={creditBalance}
+              onOpenDetails={onOpenCredits}
+            />
+          </div>
+        )}
 
         <div className="animate-fade-up mt-7 rounded-3xl border border-line bg-surface p-2.5 shadow-[0_28px_70px_-42px_rgba(16,16,24,0.5)] focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/10">
           <div className="flex gap-3 p-3">

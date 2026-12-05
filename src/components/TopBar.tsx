@@ -15,14 +15,6 @@ interface Props {
   onOpenCredits?: () => void;
 }
 
-function formatCredits(credits: number): string {
-  if (credits >= 1_000) {
-    const rounded = Math.round(credits / 50) * 50;
-    return `${rounded.toLocaleString()}`;
-  }
-  return credits.toLocaleString();
-}
-
 export default function TopBar({
   section,
   detail,
@@ -103,7 +95,9 @@ export default function TopBar({
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-[#101018]">
               <SparkleIcon className="h-3 w-3" />
             </span>
-            <span className="font-semibold text-ink">{formatCredits(credits as number)}</span>
+            <span className="font-semibold text-ink">
+              {(credits as number).toLocaleString()}
+            </span>
             <span className="hidden text-muted sm:inline">credits</span>
             <ArrowRightIcon className="hidden h-3 w-3 text-muted transition group-hover:translate-x-0.5 sm:inline" />
           </button>

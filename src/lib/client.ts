@@ -1,9 +1,19 @@
+import type { CreditErrorPayload, CreditOutcome } from "@/lib/credit-types";
+
 export class ApiError extends Error {
   status: number;
+  code?: string;
+  credit?: CreditOutcome;
 
-  constructor(message: string, status: number) {
+  constructor(
+    message: string,
+    status: number,
+    details?: { code?: string; credit?: CreditOutcome }
+  ) {
     super(message);
     this.status = status;
+    this.code = details?.code;
+    this.credit = details?.credit;
   }
 }
 
@@ -17,7 +27,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     },
   });
 
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  const data = (await res.json().catch(() => ({}))) as T & CreditErrorPayload;
   if (!res.ok) {
     if (
       res.status === 401 &&
@@ -26,7 +36,10 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     ) {
       window.dispatchEvent(new Event("wd:unauthorized"));
     }
-    throw new ApiError(data.error ?? `Request failed (${res.status})`, res.status);
+    throw new ApiError(data.error ?? `Request failed (${res.status})`, res.status, {
+      code: data.code,
+      credit: data.credit,
+    });
   }
   return data;
 }

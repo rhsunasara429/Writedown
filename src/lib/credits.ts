@@ -1,5 +1,11 @@
 import type { Database } from "@/db";
 import { creditTransactions, users } from "@/db/schema";
+import {
+  STUDENT_AGENT_KEYS,
+  type StudentAgentKey,
+  type TaskCostEstimate,
+  type TaskRemainingEstimate,
+} from "@/lib/credit-types";
 import { type Skill } from "@/lib/types";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { InferSelectModel } from "drizzle-orm";
@@ -7,6 +13,21 @@ import type { InferSelectModel } from "drizzle-orm";
 export const STARTER_CREDITS = 7_500;
 export const TOKENS_PER_CREDIT = 10;
 export const MIN_ACTION_CREDITS = 36;
+
+/**
+ * Published cost ranges for the four student-facing task types. These mirror
+ * the approved agent-by-complexity economics and are used only for friendly
+ * pre-task estimates. Actual deductions remain measured by the credit engine.
+ */
+export const STUDENT_AGENT_CREDIT_RANGES: Record<
+  StudentAgentKey,
+  { minCredits: number; maxCredits: number }
+> = {
+  study_coach: { minCredits: 36, maxCredits: 90 },
+  research_scout: { minCredits: 122, maxCredits: 292 },
+  slide_builder: { minCredits: 341, maxCredits: 504 },
+  report_writer: { minCredits: 237, maxCredits: 422 },
+};
 
 export type CreditTransactionType = "starter" | "deduct" | "refund";
 export type CreditAgentCategory = "chat" | "agent_design" | "deck_design" | "report_design";
@@ -83,15 +104,97 @@ export function remainingTaskEstimates(credits: number): Record<string, { label:
   return out;
 }
 
+/** The four task types students use after their agents have been created. */
+export function studentTaskEstimates(
+  credits: number
+): Record<StudentAgentKey, TaskRemainingEstimate> {
+  const all = remainingTaskEstimates(credits);
+  const out = {} as Record<StudentAgentKey, TaskRemainingEstimate>;
+  for (const key of STUDENT_AGENT_KEYS) {
+    const estimate = all[key];
+    out[key] = {
+      label: estimate.label,
+      unit: estimate.unit,
+      remaining: estimate.remaining,
+    };
+  }
+  return out;
+}
+
+/** Backend-owned cost estimates shown before a task runs. */
+export function studentTaskCostEstimates(): Record<
+  StudentAgentKey,
+  TaskCostEstimate
+> {
+  const out = {} as Record<StudentAgentKey, TaskCostEstimate>;
+  for (const key of STUDENT_AGENT_KEYS) {
+    const meta = STUDENT_AGENT_AVG_TOKENS[key];
+    const range = STUDENT_AGENT_CREDIT_RANGES[key];
+    out[key] = {
+      key,
+      label: meta.label,
+      estimatedCredits: creditsForTokens(meta.avgTokens),
+      minCredits: range.minCredits,
+      maxCredits: range.maxCredits,
+    };
+  }
+  return out;
+}
+
+/**
+ * Maps a student agent to the task type used for its friendly estimate. When
+ * an agent has multiple skills, use its most expensive capability so the
+ * estimate never understates the likely work.
+ */
+export function studentAgentKeyFromSkills(
+  skills: readonly Skill[]
+): StudentAgentKey {
+  if (skills.includes("ppt")) return "slide_builder";
+  if (skills.includes("report")) return "report_writer";
+  if (skills.includes("web")) return "research_scout";
+  return "study_coach";
+}
+
+export function studentTaskCostEstimateForSkills(
+  skills: readonly Skill[]
+): TaskCostEstimate {
+  return studentTaskCostEstimates()[studentAgentKeyFromSkills(skills)];
+}
+
+export function agentCreationCostEstimate(): {
+  estimatedCredits: number;
+  minCredits: number;
+  maxCredits: number;
+} {
+  return {
+    estimatedCredits: creditsForTokens(
+      STUDENT_AGENT_AVG_TOKENS.agent_creator.avgTokens
+    ),
+    minCredits: AGENT_COMPLEXITY_CREDIT_COSTS.agent_design.simple,
+    maxCredits: creditsForTokens(
+      STUDENT_AGENT_AVG_TOKENS.agent_creator.avgTokens
+    ),
+  };
+}
+
 type AgentExecutionUsageLike = {
   usageComplete?: boolean | null;
   totalTokens: number | null;
 };
 
 export class InsufficientCreditsError extends Error {
-  constructor(message: string) {
+  readonly requiredCredits: number;
+  readonly availableCredits: number;
+
+  constructor(
+    message: string,
+    requiredCredits = MIN_ACTION_CREDITS,
+    availableCredits = 0
+  ) {
     super(message);
     this.name = "InsufficientCreditsError";
+    this.requiredCredits = requiredCredits;
+    this.availableCredits = availableCredits;
   }
 }
 
@@ -191,7 +294,12 @@ export class CreditEngine {
     const newBalance = await this.store.applyDelta(input.userId, -amount);
     if (newBalance === null) {
       await this.store.deleteTransaction(idempotencyKey);
-      throw new InsufficientCreditsError(`Insufficient credits (need ${amount}) for execution ${input.executionId}`);
+      const availableCredits = (await this.store.getBalance(input.userId)) ?? 0;
+      throw new InsufficientCreditsError(
+        `Insufficient credits (need ${amount}, available ${availableCredits}) for execution ${input.executionId}`,
+        amount,
+        availableCredits
+      );
     }
 
     await this.store.updateBalanceAfter(idempotencyKey, newBalance);
@@ -420,11 +528,41 @@ export interface ChargeResult {
   charged: number;
 }
 
-/** Fail before spending an AI call when a student clearly cannot afford any task. */
-export async function requireMinimumBalance(db: Database, userId: string): Promise<void> {
+/** Refunds a charge when a completed task could not be delivered. */
+export async function refundExecutionCharge(input: {
+  db: Database;
+  userId: string;
+  executionId: string;
+  amount: number;
+  reason: string;
+  agentCategory?: CreditAgentCategory | null;
+  complexity?: Complexity | null;
+}): Promise<RefundResult> {
+  const engine = await createCreditEngine(input.db);
+  return engine.refund({
+    userId: input.userId,
+    executionId: input.executionId,
+    amount: input.amount,
+    reason: input.reason,
+    agentCategory: input.agentCategory,
+    complexity: input.complexity,
+  });
+}
+
+/** Fail before spending an AI call when a student cannot afford the task. */
+export async function requireMinimumBalance(
+  db: Database,
+  userId: string,
+  requiredCredits = MIN_ACTION_CREDITS
+): Promise<void> {
   const engine = await createCreditEngine(db);
   const balance = await engine.getBalance(userId);
-  if (balance === null || balance < MIN_ACTION_CREDITS) {
-    throw new InsufficientCreditsError(`Insufficient credits (need ${MIN_ACTION_CREDITS})`);
+  const availableCredits = balance ?? 0;
+  if (balance === null || balance < requiredCredits) {
+    throw new InsufficientCreditsError(
+      `Insufficient credits (need ${requiredCredits}, available ${availableCredits})`,
+      requiredCredits,
+      availableCredits
+    );
   }
 }

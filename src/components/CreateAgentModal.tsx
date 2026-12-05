@@ -8,6 +8,12 @@ interface Props {
   open: boolean;
   busy: boolean;
   error: string;
+  creditEstimate?: {
+    estimatedCredits: number;
+    minCredits: number;
+    maxCredits: number;
+  } | null;
+  availableCredits?: number | null;
   onClose: () => void;
   onCreate: (description: string) => Promise<void>;
 }
@@ -23,6 +29,8 @@ export default function CreateAgentModal({
   open,
   busy,
   error,
+  creditEstimate,
+  availableCredits,
   onClose,
   onCreate,
 }: Props) {
@@ -65,6 +73,24 @@ export default function CreateAgentModal({
             </button>
           ))}
         </div>
+
+        {creditEstimate && (
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-line bg-paper px-3.5 py-3">
+            <SparkleIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <div>
+              <p className="text-xs font-semibold text-ink">
+                About {creditEstimate.estimatedCredits} credits to build your agent
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                {creditEstimate.minCredits}–{creditEstimate.maxCredits} depending on
+                the work
+                {availableCredits !== null && availableCredits !== undefined
+                  ? ` · ${availableCredits.toLocaleString()} credits available`
+                  : ""}
+              </p>
+            </div>
+          </div>
+        )}
 
         {error && (
           <p className="mt-4 rounded-lg border border-danger/20 bg-danger/8 px-3 py-2 text-xs text-danger">

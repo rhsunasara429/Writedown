@@ -91,8 +91,8 @@ export async function designAgent(
 }
 
 /**
- * Measurement wrapper for agent creation. Agent creation remains free; this
- * only exposes the call outcome and usage so the route can record it.
+ * Measurement wrapper for agent creation. It exposes the call outcome and
+ * usage so the route can record and charge the completed task.
  */
 export async function designAgentMeasured(
   apiKey: string,

@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ActiveAgentCreditEstimate } from "@/lib/credit-types";
 import type { Agent, ChatMessage, UploadRecord } from "@/lib/types";
 import ArtifactCard from "./ArtifactCard";
+import { CreditEstimate } from "./CreditTaskNotice";
 import {
   ArrowUpIcon,
   LoaderIcon,
@@ -20,6 +22,7 @@ interface Props {
   uploads: UploadRecord[];
   sending: boolean;
   uploading: boolean;
+  creditEstimate?: ActiveAgentCreditEstimate | null;
   onSend: (text: string) => Promise<void>;
   onUpload: (file: File) => Promise<void>;
   onEdit: () => void;
@@ -32,6 +35,7 @@ export default function ChatPanel({
   uploads,
   sending,
   uploading,
+  creditEstimate,
   onSend,
   onUpload,
   onEdit,
@@ -239,6 +243,14 @@ export default function ChatPanel({
 
       <div className="border-t border-line bg-paper/80 px-4 py-4 backdrop-blur sm:px-6">
         <div className="mx-auto w-full max-w-3xl">
+          {creditEstimate && (
+            <CreditEstimate
+              estimatedCredits={creditEstimate.estimatedCredits}
+              minCredits={creditEstimate.minCredits}
+              maxCredits={creditEstimate.maxCredits}
+              tasksRemaining={`~${creditEstimate.tasksRemaining.remaining.toLocaleString()} ${creditEstimate.tasksRemaining.unit} left`}
+            />
+          )}
           <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 shadow-[0_18px_50px_-30px_rgba(16,16,24,0.5)] transition focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/10">
             <button
               onClick={() => fileRef.current?.click()}

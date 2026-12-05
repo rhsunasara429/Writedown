@@ -5,11 +5,21 @@ import { agents, messages, uploads } from "@/db/schema";
 import { getApiKey, jsonError } from "@/lib/api";
 import { getViewer } from "@/lib/auth";
 import {
+  chargedCreditOutcome,
+  insufficientCreditsOutcome,
+  notChargedCreditOutcome,
+  refundPendingCreditOutcome,
+  refundedCreditOutcome,
+} from "@/lib/credit-outcomes";
+import {
   agentCategoryFromSkills,
   chargeExecutionForMeasurement,
   Complexity,
+  createCreditEngine,
   InsufficientCreditsError,
+  refundExecutionCharge,
   requireMinimumBalance,
+  studentTaskCostEstimateForSkills,
 } from "@/lib/credits";
 import { createMeasurementContext } from "@/lib/measurement";
 import { runAgentMeasured } from "@/lib/runtime";
@@ -67,17 +77,28 @@ export async function POST(
     filename: upload.filename,
     content: upload.content,
   }));
+  const estimate = studentTaskCostEstimateForSkills(agent.skills);
+
   try {
-    await requireMinimumBalance(db, viewer.id);
+    await requireMinimumBalance(db, viewer.id, estimate.estimatedCredits);
   } catch (error) {
     if (error instanceof InsufficientCreditsError) {
-      return jsonError(
-        "You don't have enough credits for that task.",
-        402
+      const credit = insufficientCreditsOutcome({
+        requiredCredits: error.requiredCredits,
+        availableCredits: error.availableCredits,
+      });
+      return NextResponse.json(
+        {
+          error: credit.message,
+          code: "INSUFFICIENT_CREDITS",
+          credit,
+        },
+        { status: 402 }
       );
     }
     throw error;
   }
+
   const context = createMeasurementContext({
     executionKind: "student_task",
     surface: "authenticated",
@@ -109,16 +130,23 @@ export async function POST(
       error: measurement.error,
       db,
     });
-    return jsonError(
-      measurement.error instanceof Error
-        ? measurement.error.message
-        : "The agent failed to respond.",
-      502
+    const engine = await createCreditEngine(db);
+    const credit = notChargedCreditOutcome({
+      balanceAfter: await engine.getBalance(viewer.id),
+    });
+    return NextResponse.json(
+      {
+        error: credit.message,
+        code: "TASK_FAILED",
+        credit,
+      },
+      { status: 502 }
     );
   }
 
+  let charge: Awaited<ReturnType<typeof chargeExecutionForMeasurement>>;
   try {
-    await chargeExecutionForMeasurement({
+    charge = await chargeExecutionForMeasurement({
       db,
       userId: viewer.id,
       executionId: context.executionId,
@@ -140,9 +168,17 @@ export async function POST(
         error: measurement.error,
         db,
       });
-      return jsonError(
-        "You don't have enough credits for that task.",
-        402
+      const credit = insufficientCreditsOutcome({
+        requiredCredits: error.requiredCredits,
+        availableCredits: error.availableCredits,
+      });
+      return NextResponse.json(
+        {
+          error: credit.message,
+          code: "INSUFFICIENT_CREDITS",
+          credit,
+        },
+        { status: 402 }
       );
     }
     throw error;
@@ -169,6 +205,32 @@ export async function POST(
       },
     ]);
   } catch (error) {
+    let credit = notChargedCreditOutcome({ balanceAfter: charge.balanceAfter });
+    if (charge.charged > 0) {
+      try {
+        const refund = await refundExecutionCharge({
+          db,
+          userId: viewer.id,
+          executionId: context.executionId,
+          amount: charge.charged,
+          reason: "Automatic refund: task could not be delivered",
+          agentCategory: agentCategoryFromSkills(agent.skills),
+          complexity: (context.complexity ?? null) as Complexity | null,
+        });
+        credit = refundedCreditOutcome({
+          charged: charge.charged,
+          refunded: refund.charged,
+          balanceAfter: refund.balanceAfter,
+        });
+      } catch {
+        const engine = await createCreditEngine(db);
+        credit = refundPendingCreditOutcome({
+          charged: charge.charged,
+          balanceAfter: await engine.getBalance(viewer.id),
+        });
+      }
+    }
+
     await recordExecution({
       context,
       measurement,
@@ -180,9 +242,13 @@ export async function POST(
       error,
       db,
     });
-    return jsonError(
-      error instanceof Error ? error.message : "The agent failed to respond.",
-      502
+    return NextResponse.json(
+      {
+        error: credit.message,
+        code: "TASK_NOT_DELIVERED",
+        credit,
+      },
+      { status: 502 }
     );
   }
 
@@ -200,5 +266,9 @@ export async function POST(
   return NextResponse.json({
     reply: measurement.reply,
     artifacts: measurement.artifacts,
+    credit: chargedCreditOutcome({
+      charged: charge.charged,
+      balanceAfter: charge.balanceAfter,
+    }),
   });
 }
