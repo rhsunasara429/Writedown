@@ -4,8 +4,10 @@ import { getDb } from "@/db";
 import { agents, messages, uploads } from "@/db/schema";
 import { getApiKey, jsonError } from "@/lib/api";
 import { getViewer } from "@/lib/auth";
-import { runAgent } from "@/lib/runtime";
+import { createMeasurementContext } from "@/lib/measurement";
+import { runAgentMeasured } from "@/lib/runtime";
 import { toAgent } from "@/lib/serialize";
+import { recordExecution } from "@/lib/usage-recorder";
 
 export async function POST(
   req: NextRequest,
@@ -53,19 +55,52 @@ export async function POST(
     .orderBy(desc(uploads.createdAt))
     .limit(3);
 
-  try {
-    const result = await runAgent({
-      apiKey,
-      agent: toAgent(agentRow),
-      history,
-      uploads: uploadRows.map((upload) => ({
-        filename: upload.filename,
-        content: upload.content,
-      })),
-      message,
-    });
+  const agent = toAgent(agentRow);
+  const uploadInputs = uploadRows.map((upload) => ({
+    filename: upload.filename,
+    content: upload.content,
+  }));
+  const context = createMeasurementContext({
+    executionKind: "student_task",
+    surface: "authenticated",
+    agentSkills: agent.skills,
+    agentInstructionsChars: agent.instructions.length,
+    messageChars: message.length,
+  });
 
-    const now = Date.now();
+  const measurement = await runAgentMeasured(
+    {
+      apiKey,
+      agent,
+      history,
+      uploads: uploadInputs,
+      message,
+    },
+    context
+  );
+
+  if (!measurement.ok || measurement.reply === null) {
+    await recordExecution({
+      context,
+      measurement,
+      outcome: {
+        taskSuccess: false,
+        responseDelivered: false,
+        persistenceSuccess: null,
+      },
+      error: measurement.error,
+      db,
+    });
+    return jsonError(
+      measurement.error instanceof Error
+        ? measurement.error.message
+        : "The agent failed to respond.",
+      502
+    );
+  }
+
+  const now = Date.now();
+  try {
     await db.insert(messages).values([
       {
         id: crypto.randomUUID(),
@@ -79,17 +114,42 @@ export async function POST(
         id: crypto.randomUUID(),
         agentId: id,
         role: "assistant",
-        content: result.reply,
-        artifacts: JSON.stringify(result.artifacts),
+        content: measurement.reply,
+        artifacts: JSON.stringify(measurement.artifacts),
         createdAt: now + 1,
       },
     ]);
-
-    return NextResponse.json(result);
   } catch (error) {
+    await recordExecution({
+      context,
+      measurement,
+      outcome: {
+        taskSuccess: measurement.taskSuccess,
+        responseDelivered: false,
+        persistenceSuccess: false,
+      },
+      error,
+      db,
+    });
     return jsonError(
       error instanceof Error ? error.message : "The agent failed to respond.",
       502
     );
   }
+
+  await recordExecution({
+    context,
+    measurement,
+    outcome: {
+      taskSuccess: measurement.taskSuccess,
+      responseDelivered: true,
+      persistenceSuccess: true,
+    },
+    db,
+  });
+
+  return NextResponse.json({
+    reply: measurement.reply,
+    artifacts: measurement.artifacts,
+  });
 }

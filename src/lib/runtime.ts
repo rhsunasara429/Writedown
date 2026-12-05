@@ -1,7 +1,33 @@
-import { GeminiContent, GeminiPart, GeminiTool, geminiGenerate } from "./gemini";
-import { Agent, Artifact, Skill } from "./types";
+import {
+  GeminiCallContext,
+  GeminiContent,
+  GeminiPart,
+  GeminiTool,
+  geminiGenerate,
+  getGeminiFailureFromError,
+  getGeminiUsageFromError,
+} from "./gemini";
+import {
+  Agent,
+  AgentExecutionUsage,
+  Artifact,
+  ExecutionMeasurement,
+  ExecutionMetrics,
+  GeminiCallType,
+  GeminiFailedCall,
+  GeminiUsage,
+  MeasurementContext,
+  ReplySource,
+  Skill,
+} from "./types";
 import { designDeck, designReport } from "./design";
 import { webSearch } from "./search";
+import {
+  aggregateUsage,
+  countWords,
+  deriveTaskSuccess,
+  outputShapeFromArtifacts,
+} from "./usage-summary";
 
 export interface RunInput {
   apiKey: string;
@@ -14,6 +40,15 @@ export interface RunInput {
 export interface RunOutput {
   reply: string;
   artifacts: Artifact[];
+  usage: AgentExecutionUsage;
+}
+
+interface MeasurementSink {
+  allocate(callType: GeminiCallType): GeminiCallContext;
+  addUsage(usage: GeminiUsage): void;
+  addFailedCall(failure: GeminiFailedCall): void;
+  addToolError(): void;
+  addSearch(resultCount: number): void;
 }
 
 const PRESENTATION_TOOL = {
@@ -107,48 +142,104 @@ function buildSystem(agent: Agent, skills: Skill[], uploads: RunInput["uploads"]
   return lines.filter(Boolean).join("\n\n");
 }
 
+interface ToolExecutionResult {
+  response: Record<string, unknown>;
+  artifact?: Artifact;
+}
+
 async function executeTool(
   name: string,
   args: Record<string, unknown>,
   apiKey: string,
-  uploads: RunInput["uploads"]
-): Promise<{ response: Record<string, unknown>; artifact?: Artifact }> {
+  uploads: RunInput["uploads"],
+  sink: MeasurementSink
+): Promise<ToolExecutionResult> {
   const topic = typeof args.topic === "string" ? args.topic.trim() : "";
   const requirements = typeof args.requirements === "string" ? args.requirements.trim() : "";
   const context = uploadsContext(uploads);
 
   if (name === "create_presentation") {
-    if (!topic) return { response: { error: "A topic is required." } };
-    const deck = await designDeck(apiKey, topic, requirements, context);
-    return {
-      response: {
-        status: "created",
-        title: deck.title,
-        slide_count: deck.slides.length,
-        note: "The .pptx file is ready for the student to download.",
-      },
-      artifact: { kind: "pptx", deck },
-    };
+    if (!topic) {
+      sink.addToolError();
+      return { response: { error: "A topic is required." } };
+    }
+    try {
+      const { deck, usage } = await designDeck(
+        apiKey,
+        topic,
+        requirements,
+        context,
+        sink.allocate("deck_design")
+      );
+      sink.addUsage(usage);
+      return {
+        response: {
+          status: "created",
+          title: deck.title,
+          slide_count: deck.slides.length,
+          note: "The .pptx file is ready for the student to download.",
+        },
+        artifact: { kind: "pptx", deck },
+      };
+    } catch (error) {
+      const failure = getGeminiFailureFromError(error);
+      if (failure) sink.addFailedCall(failure);
+      const usage = getGeminiUsageFromError(error);
+      if (usage) sink.addUsage(usage);
+      sink.addToolError();
+      return {
+        response: {
+          error: error instanceof Error ? error.message : "Tool failed.",
+        },
+      };
+    }
   }
 
   if (name === "create_report") {
-    if (!topic) return { response: { error: "A topic is required." } };
-    const report = await designReport(apiKey, topic, requirements, context);
-    return {
-      response: {
-        status: "created",
-        title: report.title,
-        section_count: report.sections.length,
-        note: "The .docx file is ready for the student to download.",
-      },
-      artifact: { kind: "docx", report },
-    };
+    if (!topic) {
+      sink.addToolError();
+      return { response: { error: "A topic is required." } };
+    }
+    try {
+      const { report, usage } = await designReport(
+        apiKey,
+        topic,
+        requirements,
+        context,
+        sink.allocate("report_design")
+      );
+      sink.addUsage(usage);
+      return {
+        response: {
+          status: "created",
+          title: report.title,
+          section_count: report.sections.length,
+          note: "The .docx file is ready for the student to download.",
+        },
+        artifact: { kind: "docx", report },
+      };
+    } catch (error) {
+      const failure = getGeminiFailureFromError(error);
+      if (failure) sink.addFailedCall(failure);
+      const usage = getGeminiUsageFromError(error);
+      if (usage) sink.addUsage(usage);
+      sink.addToolError();
+      return {
+        response: {
+          error: error instanceof Error ? error.message : "Tool failed.",
+        },
+      };
+    }
   }
 
   if (name === "web_search") {
     const query = typeof args.query === "string" ? args.query.trim() : "";
-    if (!query) return { response: { error: "A query is required." } };
+    if (!query) {
+      sink.addToolError();
+      return { response: { error: "A query is required." } };
+    }
     const results = await webSearch(query);
+    sink.addSearch(results.length);
     return {
       response: {
         results,
@@ -159,6 +250,7 @@ async function executeTool(
     };
   }
 
+  sink.addToolError();
   return { response: { error: `Unknown tool: ${name}` } };
 }
 
@@ -174,13 +266,100 @@ function cleanReply(value: string): string {
     .trim();
 }
 
-export async function runAgent(input: RunInput): Promise<RunOutput> {
+function historyMetrics(history: RunInput["history"]): {
+  messages: number;
+  chars: number;
+} {
+  return {
+    messages: history.length,
+    chars: history.reduce((total, message) => total + message.content.length, 0),
+  };
+}
+
+function uploadMetrics(uploads: RunInput["uploads"]): {
+  count: number;
+  chars: number;
+} {
+  const included = uploads.slice(-3);
+  return {
+    count: included.length,
+    chars: included.reduce(
+      (total, upload) => total + Math.min(upload.content.length, 6000),
+      0
+    ),
+  };
+}
+
+function buildMeasurementContext(
+  input: RunInput,
+  context: MeasurementContext | undefined,
+  history: RunInput["history"],
+  metrics: ExecutionMetrics
+): MeasurementContext {
+  return {
+    executionId: context?.executionId ?? crypto.randomUUID(),
+    startedAt: context?.startedAt ?? Date.now(),
+    source: context?.source ?? "production",
+    environment: context?.environment ?? "local",
+    executionKind: context?.executionKind ?? "student_task",
+    surface: context?.surface ?? "authenticated",
+    scenarioId: context?.scenarioId ?? null,
+    complexity: context?.complexity ?? null,
+    repetition: context?.repetition ?? null,
+    batchId: context?.batchId ?? null,
+    retryOf: context?.retryOf ?? null,
+    isWarmup: context?.isWarmup ?? false,
+    requestedScope: context?.requestedScope ?? null,
+    agentSkills: context?.agentSkills ?? input.agent.skills,
+    agentInstructionsChars:
+      context?.agentInstructionsChars ?? input.agent.instructions.length,
+    messageChars: context?.messageChars ?? input.message.length,
+    historyMessages: history.length,
+    historyChars: historyMetrics(history).chars,
+    uploadCount: metrics.uploadCount,
+    uploadChars: metrics.uploadChars,
+  };
+}
+
+export async function runAgentMeasured(
+  input: RunInput,
+  context?: MeasurementContext
+): Promise<ExecutionMeasurement> {
+  const startedAt = context?.startedAt ?? Date.now();
+  const executionId = context?.executionId ?? crypto.randomUUID();
   const skills = input.agent.skills;
   const tools = buildTools(skills);
   const system = buildSystem(input.agent, skills, input.uploads);
 
   const history = input.history.slice(-12);
   while (history.length && history[0].role === "assistant") history.shift();
+  const uploads = uploadMetrics(input.uploads);
+
+  const metrics: ExecutionMetrics = {
+    steps: 0,
+    toolCalls: 0,
+    toolErrors: 0,
+    searchCalls: 0,
+    searchResults: 0,
+    replySource: "error_fallback",
+    hitStepLimit: false,
+    historyMessages: history.length,
+    historyChars: historyMetrics(history).chars,
+    uploadCount: uploads.count,
+    uploadChars: uploads.chars,
+    messageChars: input.message.length,
+    agentInstructionsChars: input.agent.instructions.length,
+    replyChars: 0,
+    replyWords: 0,
+    outputShape: null,
+  };
+
+  const effectiveContext = buildMeasurementContext(
+    input,
+    context ? { ...context, executionId, startedAt } : undefined,
+    history,
+    metrics
+  );
 
   const contents: GeminiContent[] = [
     ...history.map((message) => ({
@@ -191,71 +370,166 @@ export async function runAgent(input: RunInput): Promise<RunOutput> {
   ];
 
   const artifacts: Artifact[] = [];
+  const usageCalls: GeminiUsage[] = [];
+  const failedCalls: GeminiFailedCall[] = [];
   let reply = "";
+  let replySource: ReplySource = "error_fallback";
+  let hitStepLimit = false;
+  let broke = false;
+  let nextCallIndex = 0;
 
-  for (let step = 0; step < 5; step++) {
-    const parts = await geminiGenerate({
-      apiKey: input.apiKey,
-      system,
-      contents,
-      tools,
-      temperature: 0.7,
-    });
+  const sink: MeasurementSink = {
+    allocate(callType) {
+      return {
+        executionId: effectiveContext.executionId,
+        callType,
+        callIndex: nextCallIndex++,
+      };
+    },
+    addUsage(usage) {
+      usageCalls.push(usage);
+    },
+    addFailedCall(failure) {
+      failedCalls.push(failure);
+    },
+    addToolError() {
+      metrics.toolErrors += 1;
+    },
+    addSearch(resultCount) {
+      metrics.searchCalls += 1;
+      metrics.searchResults += resultCount;
+    },
+  };
 
-    const calls = parts.filter((part) => part.functionCall);
-    if (!calls.length) {
-      reply = cleanReply(
-        parts
-          .map((part) => part.text ?? "")
-          .join("\n")
-      );
-      break;
-    }
-
-    contents.push({ role: "model", parts: calls });
-
-    const responses: GeminiPart[] = [];
-    for (const call of calls) {
-      const functionCall = call.functionCall;
-      if (!functionCall) continue;
+  try {
+    for (let step = 0; step < 5; step++) {
+      metrics.steps = step + 1;
+      const call = sink.allocate("chat");
+      let result;
       try {
-        const result = await executeTool(
+        result = await geminiGenerate({
+          apiKey: input.apiKey,
+          system,
+          contents,
+          tools,
+          temperature: 0.7,
+          ...call,
+        });
+      } catch (error) {
+        const failure = getGeminiFailureFromError(error);
+        if (failure) sink.addFailedCall(failure);
+        throw error;
+      }
+      sink.addUsage(result.usage);
+
+      const calls = result.parts.filter((part) => part.functionCall);
+      if (!calls.length) {
+        reply = cleanReply(
+          result.parts
+            .map((part) => part.text ?? "")
+            .join("\n")
+        );
+        if (reply) replySource = "model";
+        broke = true;
+        break;
+      }
+
+      contents.push({ role: "model", parts: calls });
+
+      const responses: GeminiPart[] = [];
+      for (const callPart of calls) {
+        const functionCall = callPart.functionCall;
+        if (!functionCall) continue;
+        metrics.toolCalls += 1;
+        const toolResult = await executeTool(
           functionCall.name,
           functionCall.args ?? {},
           input.apiKey,
-          input.uploads
+          input.uploads,
+          sink
         );
-        if (result.artifact) artifacts.push(result.artifact);
-        responses.push({
-          functionResponse: { name: functionCall.name, response: result.response },
-        });
-      } catch (error) {
+        if (toolResult.artifact) artifacts.push(toolResult.artifact);
         responses.push({
           functionResponse: {
             name: functionCall.name,
-            response: { error: error instanceof Error ? error.message : "Tool failed." },
+            response: toolResult.response,
           },
         });
       }
+      contents.push({ role: "user", parts: responses });
     }
-    contents.push({ role: "user", parts: responses });
+
+    if (!broke) hitStepLimit = true;
+
+    if (!reply) {
+      if (artifacts.length) {
+        const titles = artifacts.map((artifact) => {
+          switch (artifact.kind) {
+            case "pptx":
+              return artifact.deck.title;
+            case "docx":
+              return artifact.report.title;
+          }
+        });
+        reply = `Done — "${titles.join('", "')}" is ready. Download it below.`;
+        replySource = "artifact_fallback";
+      } else {
+        reply = "I could not complete that request. Please try again.";
+        replySource = "error_fallback";
+      }
+    }
+  } catch (error) {
+    metrics.outputShape = outputShapeFromArtifacts(artifacts);
+    if (metrics.outputShape) metrics.outputShape.skills = skills;
+    metrics.replyChars = 0;
+    metrics.replyWords = 0;
+    metrics.replySource = "error_fallback";
+    metrics.hitStepLimit = hitStepLimit;
+    return {
+      executionId: effectiveContext.executionId,
+      ok: false,
+      taskSuccess: false,
+      reply: null,
+      artifacts,
+      usage: aggregateUsage(usageCalls),
+      failedCalls,
+      error,
+      durationMs: Date.now() - startedAt,
+      metrics,
+    };
   }
 
-  if (!reply) {
-    if (artifacts.length) {
-      const titles = artifacts.map((artifact) => {
-        switch (artifact.kind) {
-          case "pptx":
-            return artifact.deck.title;
-          case "docx":
-            return artifact.report.title;
-        }
-      });
-      reply = `Done — "${titles.join('", "')}" is ready. Download it below.`;
-    } else {
-      reply = "I could not complete that request. Please try again.";
-    }
-  }
+  metrics.outputShape = outputShapeFromArtifacts(artifacts, reply);
+  if (metrics.outputShape) metrics.outputShape.skills = skills;
+  metrics.replyChars = reply.length;
+  metrics.replyWords = countWords(reply);
+  metrics.replySource = replySource;
+  metrics.hitStepLimit = hitStepLimit;
 
-  return { reply, artifacts };
+  return {
+    executionId: effectiveContext.executionId,
+    ok: true,
+    taskSuccess: deriveTaskSuccess(true, replySource, artifacts),
+    reply,
+    artifacts,
+    usage: aggregateUsage(usageCalls),
+    failedCalls,
+    error: null,
+    durationMs: Date.now() - startedAt,
+    metrics,
+  };
+}
+
+export async function runAgent(input: RunInput): Promise<RunOutput> {
+  const measurement = await runAgentMeasured(input);
+  if (!measurement.ok || measurement.reply === null) {
+    throw measurement.error instanceof Error
+      ? measurement.error
+      : new Error("The agent failed to respond.");
+  }
+  return {
+    reply: measurement.reply,
+    artifacts: measurement.artifacts,
+    usage: measurement.usage,
+  };
 }

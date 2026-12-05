@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getApiKey, jsonError } from "@/lib/api";
-import { runAgent } from "@/lib/runtime";
+import { createMeasurementContext } from "@/lib/measurement";
+import { runAgentMeasured } from "@/lib/runtime";
 import { toAgent } from "@/lib/serialize";
+import { recordExecution } from "@/lib/usage-recorder";
 import type { Agent, ChatMessage } from "@/lib/types";
 
 export async function POST(req: NextRequest) {
@@ -37,38 +39,76 @@ export async function POST(req: NextRequest) {
     createdAt: agentData.createdAt,
   };
 
-  try {
-    const result = await runAgent({
+  const agent = toAgent(agentRow);
+  const context = createMeasurementContext({
+    executionKind: "student_task",
+    surface: "guest",
+    agentSkills: agent.skills,
+    agentInstructionsChars: agent.instructions.length,
+    messageChars: message.length,
+  });
+
+  const measurement = await runAgentMeasured(
+    {
       apiKey,
-      agent: toAgent(agentRow),
+      agent,
       history,
       uploads,
       message,
+    },
+    context
+  );
+
+  if (!measurement.ok || measurement.reply === null) {
+    await recordExecution({
+      context,
+      measurement,
+      outcome: {
+        taskSuccess: false,
+        responseDelivered: false,
+        persistenceSuccess: null,
+      },
+      error: measurement.error,
     });
-
-    const now = Date.now();
-    const messages: ChatMessage[] = [
-      {
-        id: crypto.randomUUID(),
-        role: "user",
-        content: message,
-        artifacts: [],
-        createdAt: now,
-      },
-      {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: result.reply,
-        artifacts: result.artifacts,
-        createdAt: now + 1,
-      },
-    ];
-
-    return NextResponse.json({ ...result, messages });
-  } catch (error) {
     return jsonError(
-      error instanceof Error ? error.message : "The agent failed to respond.",
+      measurement.error instanceof Error
+        ? measurement.error.message
+        : "The agent failed to respond.",
       502
     );
   }
+
+  const now = Date.now();
+  const messages: ChatMessage[] = [
+    {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: message,
+      artifacts: [],
+      createdAt: now,
+    },
+    {
+      id: crypto.randomUUID(),
+      role: "assistant",
+      content: measurement.reply,
+      artifacts: measurement.artifacts,
+      createdAt: now + 1,
+    },
+  ];
+
+  await recordExecution({
+    context,
+    measurement,
+    outcome: {
+      taskSuccess: measurement.taskSuccess,
+      responseDelivered: true,
+      persistenceSuccess: null,
+    },
+  });
+
+  return NextResponse.json({
+    reply: measurement.reply,
+    artifacts: measurement.artifacts,
+    messages,
+  });
 }

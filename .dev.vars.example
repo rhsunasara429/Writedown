@@ -1,0 +1,13 @@
+# Copy to .dev.vars for local Wrangler/OpenNext runs. Never commit real secrets.
+
+# Use a separate Gemini key for controlled usage tests. Do not reuse the
+# production student-traffic key.
+GEMINI_API_KEY=replace-with-a-separate-test-key
+
+# Internal test endpoint. Leave these unset to keep the endpoint disabled
+# (it returns 404 when disabled or unauthorized).
+USAGE_TEST_TOKEN=replace-with-a-long-random-token
+USAGE_TEST_ENV=local
+
+# local | preview | test. Production is rejected by the endpoint.
+USAGE_MEASUREMENT_ENV=local

@@ -91,6 +91,225 @@ export type Artifact =
   | { kind: "pptx"; deck: DeckSpec }
   | { kind: "docx"; report: ReportSpec };
 
+export type GeminiCallType =
+  | "chat"
+  | "deck_design"
+  | "report_design"
+  | "agent_design";
+
+export type GeminiErrorCategory =
+  | "auth"
+  | "rate_limit"
+  | "unavailable"
+  | "timeout"
+  | "bad_request"
+  | "empty_response"
+  | "invalid_output"
+  | "safety_block"
+  | "network"
+  | "aborted"
+  | "internal"
+  | "unknown";
+
+/** Token metadata returned by one failed model attempt. */
+export interface GeminiAttemptUsage {
+  promptTokens: number | null;
+  candidatesTokens: number | null;
+  totalTokens: number | null;
+  cachedTokens: number | null;
+  thoughtsTokens: number | null;
+  usageAvailable: boolean;
+}
+
+export interface GeminiAttemptDetail {
+  model: string;
+  /** Short, sanitized description. Never contains the API key or response body. */
+  error: string;
+  errorCategory: GeminiErrorCategory;
+  httpStatus: number | null;
+  durationMs: number;
+  /** Present when a failed attempt still returned usage metadata. */
+  usage?: GeminiAttemptUsage | null;
+}
+
+// Usage from a single successful Gemini API call. Token counts are null when
+// Gemini did not report them, so unavailable usage is never mistaken for zero.
+// Failed model attempts are kept separately in `attempts` and never contribute
+// to this call's token counts.
+export interface GeminiUsage {
+  model: string;
+  promptTokens: number | null;
+  candidatesTokens: number | null;
+  totalTokens: number | null;
+  cachedTokens: number | null;
+  /** True when Gemini returned at least one core token count. */
+  usageAvailable: boolean;
+  fallbackAttempts: string[];
+  executionId?: string;
+  callType?: GeminiCallType;
+  callIndex?: number;
+  durationMs?: number;
+  attempts?: GeminiAttemptDetail[];
+  thoughtsTokens?: number | null;
+  cachedTokensAvailable?: boolean;
+  finishReason?: string | null;
+  blockReason?: string | null;
+  modelVersion?: string | null;
+  /** Set for design/agent-creation calls after output parsing. */
+  outputValid?: boolean | null;
+  /** Length of the text parts returned by Gemini, never their content. */
+  responseChars?: number | null;
+}
+
+/** A logical Gemini call that never produced a usable response. */
+export interface GeminiFailedCall {
+  callIndex: number;
+  callType: GeminiCallType;
+  attempts: GeminiAttemptDetail[];
+  durationMs: number;
+  errorCategory: GeminiErrorCategory;
+  httpStatus: number | null;
+  /** Last failed attempt that returned token metadata, if any. */
+  usage?: GeminiUsage;
+}
+
+export interface ExecutionOutputShape {
+  /** Total slides including the generated cover, when a deck was produced. */
+  slides?: number;
+  /** Content slides in the deck spec, excluding the cover. */
+  contentSlides?: number;
+  sections?: number;
+  paragraphs?: number;
+  /** Words in generated report artifacts. */
+  words?: number;
+  references?: number;
+  bullets?: number;
+  notes?: number;
+  /** Unique links in the chat reply. */
+  links?: number;
+  /** Words in the chat reply, measured for text-only tasks. */
+  replyWords?: number;
+  skills?: Skill[];
+}
+
+export type ReplySource =
+  | "model"
+  | "artifact_fallback"
+  | "error_fallback";
+
+export interface ExecutionMetrics {
+  steps: number;
+  toolCalls: number;
+  toolErrors: number;
+  searchCalls: number;
+  searchResults: number;
+  replySource: ReplySource;
+  hitStepLimit: boolean;
+  historyMessages: number;
+  historyChars: number;
+  uploadCount: number;
+  uploadChars: number;
+  messageChars: number;
+  agentInstructionsChars: number;
+  replyChars: number;
+  replyWords: number;
+  outputShape: ExecutionOutputShape | null;
+}
+
+// Full measurement for one agent execution. `usage.calls` contains successful
+// Gemini calls; `failedCalls` contains logical calls that never produced a
+// usable response. Both are preserved when the execution fails part-way.
+export interface ExecutionMeasurement {
+  executionId: string;
+  ok: boolean;
+  taskSuccess: boolean;
+  reply: string | null;
+  artifacts: Artifact[];
+  usage: AgentExecutionUsage;
+  failedCalls: GeminiFailedCall[];
+  error: unknown;
+  durationMs: number;
+  metrics: ExecutionMetrics;
+}
+
+// Aggregated usage for one complete agent execution (chat loop plus any
+// design generation triggered by tools). Totals are null when any contributing
+// call lacks the corresponding count, so partial data is never presented as a
+// complete total. usageComplete covers the core prompt/candidates/total counts;
+// cached and thinking tokens remain optional metadata with their own coverage
+// flags.
+export interface AgentExecutionUsage {
+  calls: GeminiUsage[];
+  totalPromptTokens: number | null;
+  totalCandidatesTokens: number | null;
+  totalTokens: number | null;
+  totalCachedTokens: number | null;
+  totalThoughtsTokens: number | null;
+  usageComplete: boolean;
+  cachedUsageComplete: boolean;
+  thoughtsUsageComplete: boolean;
+  /** Successful calls with prompt + candidates + total all reported. */
+  callsComplete: number;
+  /** Calls where Gemini returned at least one core token count. */
+  callsWithUsage: number;
+  /** Calls where Gemini returned no core usage metadata. */
+  callsWithoutUsage: number;
+  modelBreakdown: Record<string, { calls: number; tokens: number | null }>;
+}
+
+export type MeasurementSource = "production" | "controlled_test";
+export type MeasurementEnvironment =
+  | "local"
+  | "preview"
+  | "production"
+  | "test";
+export type ExecutionKind = "student_task" | "agent_creation";
+export type ExecutionSurface = "guest" | "authenticated" | "internal_test";
+
+/** Requested output scope for controlled tests. Never contains student content. */
+export interface RequestedScope {
+  minWords?: number;
+  maxWords?: number;
+  minSlides?: number;
+  maxSlides?: number;
+  minSections?: number;
+  maxSections?: number;
+  minReferences?: number;
+  minParagraphs?: number;
+  minLinks?: number;
+  requiredSkills?: Skill[];
+}
+
+export interface MeasurementContext {
+  executionId: string;
+  startedAt: number;
+  source: MeasurementSource;
+  environment: MeasurementEnvironment;
+  executionKind: ExecutionKind;
+  surface: ExecutionSurface;
+  scenarioId?: string | null;
+  complexity?: string | null;
+  repetition?: number | null;
+  batchId?: string | null;
+  retryOf?: string | null;
+  isWarmup?: boolean;
+  requestedScope?: RequestedScope | null;
+  agentSkills: Skill[];
+  agentInstructionsChars?: number;
+  messageChars?: number;
+  historyMessages?: number;
+  historyChars?: number;
+  uploadCount?: number;
+  uploadChars?: number;
+}
+
+export interface MeasurementOutcome {
+  taskSuccess: boolean;
+  responseDelivered: boolean;
+  persistenceSuccess?: boolean | null;
+  scopeSuccess?: boolean | null;
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";

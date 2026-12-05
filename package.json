@@ -7,12 +7,19 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "qa:landing": "node scripts/landing-qa.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply agent-studio-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply agent-studio-db --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply agent-studio-db --remote",
+    "usage:test": "node scripts/usage/run-tests.mjs",
+    "usage:export": "node scripts/usage/export.mjs",
+    "usage:analyze": "node scripts/usage/analyze.mjs",
+    "usage:canary": "node scripts/usage/check-canary.mjs",
+    "usage:cleanup": "node scripts/usage/cleanup.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.19",
@@ -42,6 +49,7 @@
     "playwright": "^1.65.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
+    "vitest": "^3.2.7",
     "wrangler": "^4.169.1"
   }
 }

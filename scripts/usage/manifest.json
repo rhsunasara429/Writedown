@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "description": "Controlled usage measurement scenarios for WriteDown Phase 1. All content is synthetic. Run sequentially with a separate staging/local Gemini key.",
+  "scenarios": [
+    {
+      "id": "SA-S",
+      "kind": "student_task",
+      "complexity": "simple",
+      "label": "Study Assistant - short explanation",
+      "fixture": "SA-S",
+      "requestedScope": { "minWords": 60 }
+    },
+    {
+      "id": "SA-M",
+      "kind": "student_task",
+      "complexity": "moderate",
+      "label": "Study Assistant - compare concepts with notes",
+      "fixture": "SA-M",
+      "requestedScope": { "minWords": 120 }
+    },
+    {
+      "id": "SA-L",
+      "kind": "student_task",
+      "complexity": "large",
+      "label": "Study Assistant - multi-topic study plan from uploads",
+      "fixture": "SA-L",
+      "requestedScope": { "minWords": 250 }
+    },
+    {
+      "id": "SA-I",
+      "kind": "student_task",
+      "complexity": "intensive",
+      "label": "Study Assistant - long exam guide with history and uploads",
+      "fixture": "SA-I",
+      "requestedScope": { "minWords": 450 }
+    },
+    {
+      "id": "PPT-S",
+      "kind": "student_task",
+      "complexity": "simple",
+      "label": "PPT Builder - short deck",
+      "fixture": "PPT-S",
+      "requestedScope": { "minSlides": 5 }
+    },
+    {
+      "id": "PPT-M",
+      "kind": "student_task",
+      "complexity": "moderate",
+      "label": "PPT Builder - standard class deck",
+      "fixture": "PPT-M",
+      "requestedScope": { "minSlides": 8 }
+    },
+    {
+      "id": "PPT-L",
+      "kind": "student_task",
+      "complexity": "large",
+      "label": "PPT Builder - large deck with speaker notes",
+      "fixture": "PPT-L",
+      "requestedScope": { "minSlides": 12 }
+    },
+    {
+      "id": "PPT-I",
+      "kind": "student_task",
+      "complexity": "intensive",
+      "label": "PPT Builder - intensive deck with uploads and history",
+      "fixture": "PPT-I",
+      "requestedScope": { "minSlides": 16 }
+    },
+    {
+      "id": "RB-S",
+      "kind": "student_task",
+      "complexity": "simple",
+      "label": "Report Builder - short report",
+      "fixture": "RB-S",
+      "requestedScope": { "minWords": 600, "minSections": 5, "minReferences": 4 }
+    },
+    {
+      "id": "RB-M",
+      "kind": "student_task",
+      "complexity": "moderate",
+      "label": "Report Builder - standard academic report",
+      "fixture": "RB-M",
+      "requestedScope": { "minWords": 1000, "minSections": 6, "minReferences": 4 }
+    },
+    {
+      "id": "RB-L",
+      "kind": "student_task",
+      "complexity": "large",
+      "label": "Report Builder - long report with uploads",
+      "fixture": "RB-L",
+      "requestedScope": { "minWords": 1800, "minSections": 8, "minReferences": 6 }
+    },
+    {
+      "id": "RB-I",
+      "kind": "student_task",
+      "complexity": "intensive",
+      "label": "Report Builder - intensive report with history and uploads",
+      "fixture": "RB-I",
+      "requestedScope": { "minWords": 2500, "minSections": 10, "minReferences": 8 }
+    },
+    {
+      "id": "RA-S",
+      "kind": "student_task",
+      "complexity": "simple",
+      "label": "Research Assistant - two current sources",
+      "fixture": "RA-S",
+      "requestedScope": { "minLinks": 2 }
+    },
+    {
+      "id": "RA-M",
+      "kind": "student_task",
+      "complexity": "moderate",
+      "label": "Research Assistant - four sources with synthesis",
+      "fixture": "RA-M",
+      "requestedScope": { "minLinks": 4, "minWords": 120 }
+    },
+    {
+      "id": "RA-L",
+      "kind": "student_task",
+      "complexity": "large",
+      "label": "Research Assistant - six sources with comparison",
+      "fixture": "RA-L",
+      "requestedScope": { "minLinks": 6, "minWords": 250 }
+    },
+    {
+      "id": "RA-I",
+      "kind": "student_task",
+      "complexity": "intensive",
+      "label": "Research Assistant - eight sources with uploads and history",
+      "fixture": "RA-I",
+      "requestedScope": { "minLinks": 8, "minWords": 400 }
+    },
+    {
+      "id": "AC-S",
+      "kind": "agent_creation",
+      "complexity": "simple",
+      "label": "Agent creation - chat-only coach",
+      "fixture": "AC-S",
+      "requestedScope": { "requiredSkills": ["chat"] }
+    },
+    {
+      "id": "AC-M",
+      "kind": "agent_creation",
+      "complexity": "moderate",
+      "label": "Agent creation - chat and slides",
+      "fixture": "AC-M",
+      "requestedScope": { "requiredSkills": ["chat", "ppt"] }
+    },
+    {
+      "id": "AC-L",
+      "kind": "agent_creation",
+      "complexity": "large",
+      "label": "Agent creation - chat and reports",
+      "fixture": "AC-L",
+      "requestedScope": { "requiredSkills": ["chat", "report"] }
+    },
+    {
+      "id": "AC-I",
+      "kind": "agent_creation",
+      "complexity": "intensive",
+      "label": "Agent creation - all four skills",
+      "fixture": "AC-I",
+      "requestedScope": { "requiredSkills": ["chat", "ppt", "report", "web"] }
+    }
+  ]
+}

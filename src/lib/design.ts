@@ -1,5 +1,10 @@
-import { geminiGenerate, parseJsonLoose } from "./gemini";
-import { DeckSpec, ReportSpec, deckSchema, reportSchema } from "./types";
+import {
+  GeminiCallContext,
+  geminiGenerate,
+  parseJsonLoose,
+  withGeminiUsage,
+} from "./gemini";
+import { DeckSpec, GeminiUsage, ReportSpec, deckSchema, reportSchema } from "./types";
 
 const DECK_PROMPT = `You are a senior presentation designer for college students.
 
@@ -52,13 +57,19 @@ Rules:
 - Include a References section with 4 credible sources written as plain lines.
 - If the student provided notes or requirements, base the content on them.`;
 
+export interface DeckDesignResult {
+  deck: DeckSpec;
+  usage: GeminiUsage;
+}
+
 export async function designDeck(
   apiKey: string,
   topic: string,
   requirements: string,
-  context: string
-): Promise<DeckSpec> {
-  const parts = await geminiGenerate({
+  context: string,
+  call?: GeminiCallContext
+): Promise<DeckDesignResult> {
+  const { parts, usage } = await geminiGenerate({
     apiKey,
     system: DECK_PROMPT,
     contents: [
@@ -73,22 +84,40 @@ export async function designDeck(
     ],
     json: true,
     temperature: 0.9,
+    executionId: call?.executionId,
+    callType: "deck_design",
+    callIndex: call?.callIndex,
   });
-  const text = parts.map((part) => part.text ?? "").join("");
-  const parsed = deckSchema.safeParse(parseJsonLoose(text));
-  if (!parsed.success) {
-    throw new Error("The deck designer returned an invalid outline.");
+  try {
+    const text = parts.map((part) => part.text ?? "").join("");
+    const parsed = deckSchema.safeParse(parseJsonLoose(text));
+    if (!parsed.success) {
+      throw new Error("The deck designer returned an invalid outline.");
+    }
+    usage.outputValid = true;
+    return { deck: parsed.data, usage };
+  } catch (error) {
+    usage.outputValid = false;
+    throw withGeminiUsage(
+      error instanceof Error ? error : new Error(String(error)),
+      usage
+    );
   }
-  return parsed.data;
+}
+
+export interface ReportDesignResult {
+  report: ReportSpec;
+  usage: GeminiUsage;
 }
 
 export async function designReport(
   apiKey: string,
   topic: string,
   requirements: string,
-  context: string
-): Promise<ReportSpec> {
-  const parts = await geminiGenerate({
+  context: string,
+  call?: GeminiCallContext
+): Promise<ReportDesignResult> {
+  const { parts, usage } = await geminiGenerate({
     apiKey,
     system: REPORT_PROMPT,
     contents: [
@@ -103,11 +132,23 @@ export async function designReport(
     ],
     json: true,
     temperature: 0.8,
+    executionId: call?.executionId,
+    callType: "report_design",
+    callIndex: call?.callIndex,
   });
-  const text = parts.map((part) => part.text ?? "").join("");
-  const parsed = reportSchema.safeParse(parseJsonLoose(text));
-  if (!parsed.success) {
-    throw new Error("The report writer returned an invalid outline.");
+  try {
+    const text = parts.map((part) => part.text ?? "").join("");
+    const parsed = reportSchema.safeParse(parseJsonLoose(text));
+    if (!parsed.success) {
+      throw new Error("The report writer returned an invalid outline.");
+    }
+    usage.outputValid = true;
+    return { report: parsed.data, usage };
+  } catch (error) {
+    usage.outputValid = false;
+    throw withGeminiUsage(
+      error instanceof Error ? error : new Error(String(error)),
+      usage
+    );
   }
-  return parsed.data;
 }

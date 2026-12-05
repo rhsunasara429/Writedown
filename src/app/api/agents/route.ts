@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { agents } from "@/db/schema";
-import { designAgent } from "@/lib/agent-factory";
+import { designAgentMeasured } from "@/lib/agent-factory";
 import { getApiKey, jsonError } from "@/lib/api";
 import { getViewer } from "@/lib/auth";
+import { createMeasurementContext } from "@/lib/measurement";
 import { toAgent } from "@/lib/serialize";
+import type { ExecutionMeasurement, ExecutionMetrics } from "@/lib/types";
+import { aggregateUsage } from "@/lib/usage-summary";
+import { recordExecution } from "@/lib/usage-recorder";
 
 export async function GET(req: NextRequest) {
   const viewer = await getViewer(req);
@@ -39,26 +43,121 @@ export async function POST(req: NextRequest) {
     return jsonError("Describe your agent in a few more words.", 400);
   }
 
+  const db = await getDb();
+  const context = createMeasurementContext({
+    executionKind: "agent_creation",
+    surface: "authenticated",
+    agentSkills: [],
+    messageChars: description.length,
+  });
+  const result = await designAgentMeasured(apiKey, description, {
+    executionId: context.executionId,
+    callType: "agent_design",
+    callIndex: 0,
+  });
+
+  const metrics: ExecutionMetrics = {
+    steps: 1,
+    toolCalls: 0,
+    toolErrors: 0,
+    searchCalls: 0,
+    searchResults: 0,
+    replySource: "model",
+    hitStepLimit: false,
+    historyMessages: 0,
+    historyChars: 0,
+    uploadCount: 0,
+    uploadChars: 0,
+    messageChars: description.length,
+    agentInstructionsChars: result.spec?.instructions.length ?? 0,
+    replyChars: 0,
+    replyWords: 0,
+    outputShape: result.spec ? { skills: result.spec.skills } : null,
+  };
+  const measurement: ExecutionMeasurement = {
+    executionId: context.executionId,
+    ok: result.ok,
+    taskSuccess: result.ok,
+    reply: null,
+    artifacts: [],
+    usage: aggregateUsage(result.usage ? [result.usage] : []),
+    failedCalls: result.failedCalls,
+    error: result.error,
+    durationMs: result.durationMs,
+    metrics,
+  };
+
+  if (!result.ok || !result.spec) {
+    await recordExecution({
+      context,
+      measurement,
+      outcome: {
+        taskSuccess: false,
+        responseDelivered: false,
+        persistenceSuccess: null,
+      },
+      error: result.error,
+      db,
+    });
+    return jsonError(
+      result.error instanceof Error
+        ? result.error.message
+        : "Could not create the agent.",
+      502
+    );
+  }
+
+  const spec = result.spec;
+  const row = {
+    id: crypto.randomUUID(),
+    ownerId: viewer.id,
+    name: spec.name,
+    emoji: spec.emoji,
+    tagline: spec.tagline,
+    instructions: spec.instructions,
+    skills: JSON.stringify(spec.skills),
+    theme: spec.theme,
+    createdAt: Date.now(),
+  };
+
   try {
-    const spec = await designAgent(apiKey, description);
-    const db = await getDb();
-    const row = {
-      id: crypto.randomUUID(),
-      ownerId: viewer.id,
-      name: spec.name,
-      emoji: spec.emoji,
-      tagline: spec.tagline,
-      instructions: spec.instructions,
-      skills: JSON.stringify(spec.skills),
-      theme: spec.theme,
-      createdAt: Date.now(),
-    };
     await db.insert(agents).values(row);
-    return NextResponse.json({ agent: toAgent(row) });
   } catch (error) {
+    await recordExecution({
+      context: {
+        ...context,
+        agentSkills: spec.skills,
+        agentInstructionsChars: spec.instructions.length,
+      },
+      measurement,
+      outcome: {
+        taskSuccess: true,
+        responseDelivered: false,
+        persistenceSuccess: false,
+      },
+      error,
+      db,
+    });
     return jsonError(
       error instanceof Error ? error.message : "Could not create the agent.",
       502
     );
   }
+
+  await recordExecution({
+    context: {
+      ...context,
+      agentSkills: spec.skills,
+      agentInstructionsChars: spec.instructions.length,
+    },
+    measurement,
+    outcome: {
+      taskSuccess: true,
+      responseDelivered: true,
+      persistenceSuccess: true,
+    },
+    db,
+  });
+
+  return NextResponse.json({ agent: toAgent(row) });
 }

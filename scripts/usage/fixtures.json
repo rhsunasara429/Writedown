@@ -1,0 +1,338 @@
+{
+  "SA-S": {
+    "agent": {
+      "name": "Study Coach",
+      "emoji": "📘",
+      "tagline": "Plain-language explanations",
+      "instructions": "You are a patient study coach. Explain ideas in plain language, use one concrete example, and end with a short check for understanding.",
+      "skills": ["chat"],
+      "theme": "midnight"
+    },
+    "message": "Explain photosynthesis in one short paragraph for a first-year biology student. Include the inputs, outputs, and why chlorophyll matters.",
+    "history": [],
+    "uploads": []
+  },
+  "SA-M": {
+    "agent": {
+      "name": "Study Coach",
+      "emoji": "📘",
+      "tagline": "Plain-language explanations",
+      "instructions": "You are a patient study coach. Explain ideas in plain language, compare related concepts, and end with a short check for understanding.",
+      "skills": ["chat"],
+      "theme": "midnight"
+    },
+    "message": "Using the uploaded note, compare mitosis and meiosis in a clear structured explanation. Cover purpose, number of divisions, and genetic variation.",
+    "history": [],
+    "uploads": [
+      {
+        "filename": "cell-division-notes.txt",
+        "content": "Cell division note. Mitosis produces two genetically identical diploid cells and supports growth and repair. Meiosis produces four genetically different haploid gametes and supports sexual reproduction. Crossing over occurs in meiosis I and increases genetic variation. Both processes begin with DNA replication."
+      }
+    ]
+  },
+  "SA-L": {
+    "agent": {
+      "name": "Study Coach",
+      "emoji": "📘",
+      "tagline": "Plain-language explanations",
+      "instructions": "You are a patient study coach. Turn outlines into realistic study plans, use active recall, and keep advice practical for a busy college student.",
+      "skills": ["chat"],
+      "theme": "midnight"
+    },
+    "message": "Using the two uploaded outlines, build a five-day study plan for an environmental science exam. For each day list the topics, one active-recall exercise, and a short self-check.",
+    "history": [],
+    "uploads": [
+      {
+        "filename": "water-cycle-outline.txt",
+        "content": "Water cycle outline. Evaporation moves liquid water to vapor. Condensation forms clouds. Precipitation returns water to the surface. Runoff and infiltration move water through watersheds and groundwater. Human impacts include impervious surfaces, irrigation, and warming."
+      },
+      {
+        "filename": "carbon-cycle-outline.txt",
+        "content": "Carbon cycle outline. Photosynthesis removes carbon dioxide from the atmosphere. Respiration, decomposition, and combustion release it. Oceans and soils store carbon. Fossil fuel use moves stored carbon into the atmosphere quickly. Feedback loops can amplify warming."
+      }
+    ]
+  },
+  "SA-I": {
+    "agent": {
+      "name": "Study Coach",
+      "emoji": "📘",
+      "tagline": "Plain-language explanations",
+      "instructions": "You are a patient study coach. Connect uploaded notes to prior discussion, teach with worked examples, and flag common mistakes without overwhelming the student.",
+      "skills": ["chat"],
+      "theme": "midnight"
+    },
+    "message": "Create a comprehensive exam prep guide that connects the uploaded ecology notes to the previous discussion. Include key definitions, three worked examples, common mistakes, and a 45-minute revision schedule.",
+    "history": [
+      {
+        "role": "user",
+        "content": "I am preparing for an ecology final and keep mixing up population growth models."
+      },
+      {
+        "role": "assistant",
+        "content": "Start by separating exponential growth from logistic growth. Exponential assumes unlimited resources, while logistic includes a carrying capacity and slows near it."
+      },
+      {
+        "role": "user",
+        "content": "Can you connect that to competition and predator-prey dynamics?"
+      },
+      {
+        "role": "assistant",
+        "content": "Yes. Competition can lower effective carrying capacity, and predator-prey cycles often depend on delayed feedback between the two populations."
+      }
+    ],
+    "uploads": [
+      {
+        "filename": "ecology-notes.txt",
+        "content": "Synthetic canary CANARY_USAGE_TEST_DO_NOT_STORE_7f3a. Ecology notes. Populations grow exponentially when resources are unlimited. Logistic growth adds carrying capacity. Competition can be intraspecific or interspecific. Predator-prey cycles involve delayed density dependence. Biodiversity supports ecosystem stability, but the relationship is context dependent."
+      },
+      {
+        "filename": "energy-flow-notes.txt",
+        "content": "Energy flow notes. Primary producers capture sunlight. Consumers transfer only a fraction of energy between trophic levels. Decomposers recycle nutrients. Food webs are more realistic than simple chains because species interact through multiple pathways."
+      },
+      {
+        "filename": "exam-format.txt",
+        "content": "Exam format. The final has definitions, short answers, one graph interpretation question, and one applied scenario. The graph question asks students to identify density dependence and explain a management implication."
+      }
+    ]
+  },
+  "PPT-S": {
+    "agent": {
+      "name": "Slide Builder",
+      "emoji": "📊",
+      "tagline": "Clean academic decks",
+      "instructions": "You design clean academic slide decks. Use concise bullets, a clear narrative, and speaker notes only when asked.",
+      "skills": ["ppt"],
+      "theme": "midnight"
+    },
+    "message": "Create a 5-slide presentation introducing renewable energy for a first-year environmental science class. Keep it concise and include a title slide.",
+    "history": [],
+    "uploads": []
+  },
+  "PPT-M": {
+    "agent": {
+      "name": "Slide Builder",
+      "emoji": "📊",
+      "tagline": "Clean academic decks",
+      "instructions": "You design clean academic slide decks. Use concise bullets, a clear narrative, and speaker notes only when asked.",
+      "skills": ["ppt"],
+      "theme": "midnight"
+    },
+    "message": "Create a standard 8-slide class presentation on the causes and effects of urban heat islands. Include a title slide and one slide of recommended solutions.",
+    "history": [],
+    "uploads": []
+  },
+  "PPT-L": {
+    "agent": {
+      "name": "Slide Builder",
+      "emoji": "📊",
+      "tagline": "Clean academic decks",
+      "instructions": "You design clean academic slide decks. Use concise bullets, a clear narrative, and speaker notes when requested. Keep financial and timeline details realistic.",
+      "skills": ["ppt"],
+      "theme": "midnight"
+    },
+    "message": "Create a 12-slide presentation on campus water conservation for a student council meeting. Include speaker notes, a budget slide, and a timeline slide.",
+    "history": [],
+    "uploads": [
+      {
+        "filename": "campus-water-brief.txt",
+        "content": "Synthetic campus brief. Residence halls account for most water use. Low-flow fixtures cost less than leak detection systems in the first year. A student-led audit can identify leaks quickly. Recommended pilot: retrofit two residence halls, install meters, and run a behavior campaign for one semester."
+      }
+    ]
+  },
+  "PPT-I": {
+    "agent": {
+      "name": "Slide Builder",
+      "emoji": "📊",
+      "tagline": "Clean academic decks",
+      "instructions": "You design persuasive academic slide decks. Synthesize uploaded evidence, keep slides readable, and include speaker notes when requested.",
+      "skills": ["ppt"],
+      "theme": "midnight"
+    },
+    "message": "Create a 16-slide presentation that combines the uploaded sustainability reports into a persuasive proposal for a green roof pilot. Include title, problem, evidence, design, budget, timeline, risks, and next steps.",
+    "history": [
+      {
+        "role": "user",
+        "content": "The audience is the campus facilities committee."
+      },
+      {
+        "role": "assistant",
+        "content": "I will keep the proposal evidence-led and include cost, maintenance, and risk slides for that audience."
+      }
+    ],
+    "uploads": [
+      {
+        "filename": "sustainability-brief.txt",
+        "content": "Synthetic sustainability brief. Green roofs reduce stormwater runoff and building heat gain. Campus pilots often start with one mid-sized building. Maintenance contracts and structural load checks are the main operational concerns. Grants may cover part of the initial cost."
+      },
+      {
+        "filename": "campus-energy.txt",
+        "content": "Synthetic energy note. The library has high cooling demand in summer. A green roof could lower roof surface temperature and reduce peak cooling load. Estimated payback depends on energy prices and grant funding."
+      },
+      {
+        "filename": "green-roof-risks.txt",
+        "content": "Synthetic risk note. Risks include waterproofing damage, added structural load, maintenance access, and plant failure during dry periods. Mitigations include a membrane inspection, lightweight growing medium, irrigation sensors, and a two-year maintenance contract."
+      }
+    ]
+  },
+  "RB-S": {
+    "agent": {
+      "name": "Report Writer",
+      "emoji": "📝",
+      "tagline": "Structured academic reports",
+      "instructions": "You write clear academic reports with an introduction, body sections, a conclusion, and a References section. Use plain text and credible sources.",
+      "skills": ["report"],
+      "theme": "midnight"
+    },
+    "message": "Write a 600-word report on the benefits of campus recycling for a first-year writing course. Include an introduction, three body sections, a conclusion, and a References section with four credible sources.",
+    "history": [],
+    "uploads": []
+  },
+  "RB-M": {
+    "agent": {
+      "name": "Report Writer",
+      "emoji": "📝",
+      "tagline": "Structured academic reports",
+      "instructions": "You write clear academic reports with an introduction, body sections, a conclusion, and a References section. Use plain text and credible sources.",
+      "skills": ["report"],
+      "theme": "midnight"
+    },
+    "message": "Write a 1000-word academic report on the effects of sleep deprivation on college students. Use six sections, include evidence, and finish with four references.",
+    "history": [],
+    "uploads": []
+  },
+  "RB-L": {
+    "agent": {
+      "name": "Report Writer",
+      "emoji": "📝",
+      "tagline": "Structured academic reports",
+      "instructions": "You write clear academic reports with an introduction, body sections, a conclusion, and a References section. Use plain text, acknowledge counterarguments, and cite credible sources.",
+      "skills": ["report"],
+      "theme": "midnight"
+    },
+    "message": "Write an 1800-word report on urban green spaces and public health using the uploaded outline. Include eight sections, a counterargument section, and six references.",
+    "history": [],
+    "uploads": [
+      {
+        "filename": "urban-green-space-outline.txt",
+        "content": "Synthetic outline. Sections: introduction; mental health evidence; physical activity; heat and air quality; social cohesion; equity and access; counterargument and limitations; recommendations. Key point: benefits are strongest when green spaces are accessible, well maintained, and connected to walking routes."
+      }
+    ]
+  },
+  "RB-I": {
+    "agent": {
+      "name": "Report Writer",
+      "emoji": "📝",
+      "tagline": "Structured academic reports",
+      "instructions": "You write clear policy reports with an introduction, evidence sections, stakeholder analysis, risks, recommendations, a conclusion, and a References section. Use plain text and credible sources.",
+      "skills": ["report"],
+      "theme": "midnight"
+    },
+    "message": "Write a 2500-word policy report on AI tutoring in higher education using all uploaded briefs and the prior discussion. Include ten sections, stakeholder analysis, risks, recommendations, and eight references.",
+    "history": [
+      {
+        "role": "user",
+        "content": "Focus on first-year students and equity, not just learning gains."
+      },
+      {
+        "role": "assistant",
+        "content": "I will include access, privacy, academic integrity, and staff workload as separate considerations."
+      }
+    ],
+    "uploads": [
+      {
+        "filename": "ai-tutoring-brief.txt",
+        "content": "Synthetic brief. AI tutoring can provide scalable practice and immediate feedback. Evidence on learning gains is mixed and depends on task design. Risks include over-reliance, inaccurate explanations, privacy, and unequal access to devices."
+      },
+      {
+        "filename": "stakeholder-notes.txt",
+        "content": "Synthetic stakeholder notes. Students want timely help. Instructors want oversight and clear escalation paths. Administrators want cost control and measurable outcomes. Support staff worry about workload and accessibility."
+      },
+      {
+        "filename": "privacy-notes.txt",
+        "content": "Synthetic privacy note. Collect the minimum data needed. Avoid storing prompts that contain sensitive student information. Document retention, access controls, and vendor data use. Provide a human review path for disputed answers."
+      }
+    ]
+  },
+  "RA-S": {
+    "agent": {
+      "name": "Research Scout",
+      "emoji": "🔎",
+      "tagline": "Current sources, clearly summarized",
+      "instructions": "You research current topics with the web search tool. Summarize each source briefly, distinguish evidence from opinion, and include source links.",
+      "skills": ["web"],
+      "theme": "midnight"
+    },
+    "message": "Search the web for two recent, credible sources on the health effects of urban green spaces. Summarize each source in two sentences and include the links.",
+    "history": [],
+    "uploads": []
+  },
+  "RA-M": {
+    "agent": {
+      "name": "Research Scout",
+      "emoji": "🔎",
+      "tagline": "Current sources, clearly summarized",
+      "instructions": "You research current topics with the web search tool. Compare findings, distinguish evidence from opinion, and include source links.",
+      "skills": ["web"],
+      "theme": "midnight"
+    },
+    "message": "Research four recent sources on the effectiveness of active learning in college STEM courses. Compare the findings and include the source links.",
+    "history": [],
+    "uploads": []
+  },
+  "RA-L": {
+    "agent": {
+      "name": "Research Scout",
+      "emoji": "🔎",
+      "tagline": "Current sources, clearly summarized",
+      "instructions": "You research current topics with the web search tool. Compare findings, note disagreements, distinguish evidence from opinion, and include source links.",
+      "skills": ["web"],
+      "theme": "midnight"
+    },
+    "message": "Research six recent sources on renewable energy adoption in developing countries. Compare the main findings, note disagreements, and include the source links.",
+    "history": [],
+    "uploads": []
+  },
+  "RA-I": {
+    "agent": {
+      "name": "Research Scout",
+      "emoji": "🔎",
+      "tagline": "Current sources, clearly summarized",
+      "instructions": "You research current topics with the web search tool. Combine external evidence with uploaded local notes, discuss limitations, and include source links.",
+      "skills": ["web"],
+      "theme": "midnight"
+    },
+    "message": "Research eight recent sources on the impact of remote work on urban transportation. Combine the findings with the uploaded local survey notes, discuss limitations, and include the source links.",
+    "history": [
+      {
+        "role": "user",
+        "content": "The local survey is small, so please flag what cannot be generalized."
+      },
+      {
+        "role": "assistant",
+        "content": "I will separate local survey patterns from broader evidence and note the sample limitations."
+      }
+    ],
+    "uploads": [
+      {
+        "filename": "remote-work-survey.txt",
+        "content": "Synthetic local survey. 48 staff responses. 31 reported working remotely at least two days per week. 19 reported driving less on remote days. Bus ridership changes were mixed. The sample is small and self-selected, so results are exploratory."
+      },
+      {
+        "filename": "transit-notes.txt",
+        "content": "Synthetic transit note. Peak commute demand may flatten if remote work persists. Off-peak and weekend travel can become more important. Transit agencies may need to adjust schedules and fare policy rather than simply reduce service."
+      }
+    ]
+  },
+  "AC-S": {
+    "description": "Create a friendly study coach that explains concepts simply and quizzes me after each topic."
+  },
+  "AC-M": {
+    "description": "Create a study coach that can also build presentation decks for my class projects."
+  },
+  "AC-L": {
+    "description": "Create a study coach that writes structured academic reports and explains concepts clearly."
+  },
+  "AC-I": {
+    "description": "Create a study coach that can chat, build slides, write reports, and search the web for current sources."
+  }
+}

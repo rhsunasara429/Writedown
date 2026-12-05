@@ -1,0 +1,118 @@
+CREATE TABLE `ai_attempts` (
+	`id` text PRIMARY KEY NOT NULL,
+	`execution_id` text NOT NULL,
+	`call_index` integer NOT NULL,
+	`attempt_index` integer NOT NULL,
+	`model` text NOT NULL,
+	`error_category` text NOT NULL,
+	`http_status` integer,
+	`duration_ms` integer NOT NULL,
+	`prompt_tokens` integer,
+	`candidates_tokens` integer,
+	`total_tokens` integer,
+	`cached_tokens` integer,
+	`thoughts_tokens` integer,
+	`usage_available` integer DEFAULT 0 NOT NULL,
+	`created_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `ai_attempts_execution_call_attempt_idx` ON `ai_attempts` (`execution_id`,`call_index`,`attempt_index`);--> statement-breakpoint
+CREATE INDEX `ai_attempts_model_idx` ON `ai_attempts` (`model`);--> statement-breakpoint
+CREATE TABLE `ai_calls` (
+	`id` text PRIMARY KEY NOT NULL,
+	`execution_id` text NOT NULL,
+	`call_index` integer NOT NULL,
+	`call_type` text NOT NULL,
+	`model` text,
+	`model_version` text,
+	`success` integer NOT NULL,
+	`output_valid` integer,
+	`finish_reason` text,
+	`block_reason` text,
+	`prompt_tokens` integer,
+	`candidates_tokens` integer,
+	`total_tokens` integer,
+	`cached_tokens` integer,
+	`thoughts_tokens` integer,
+	`usage_available` integer DEFAULT 0 NOT NULL,
+	`usage_complete` integer DEFAULT 0 NOT NULL,
+	`cached_usage_available` integer DEFAULT 0 NOT NULL,
+	`duration_ms` integer DEFAULT 0 NOT NULL,
+	`attempt_count` integer DEFAULT 0 NOT NULL,
+	`failed_attempt_count` integer DEFAULT 0 NOT NULL,
+	`fallback_used` integer DEFAULT 0 NOT NULL,
+	`response_chars` integer,
+	`error_category` text,
+	`error_code` text,
+	`created_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `ai_calls_execution_call_idx` ON `ai_calls` (`execution_id`,`call_index`);--> statement-breakpoint
+CREATE INDEX `ai_calls_type_idx` ON `ai_calls` (`call_type`);--> statement-breakpoint
+CREATE INDEX `ai_calls_model_idx` ON `ai_calls` (`model`);--> statement-breakpoint
+CREATE TABLE `ai_executions` (
+	`id` text PRIMARY KEY NOT NULL,
+	`created_at` integer NOT NULL,
+	`finished_at` integer NOT NULL,
+	`duration_ms` integer NOT NULL,
+	`source` text NOT NULL,
+	`environment` text NOT NULL,
+	`batch_id` text,
+	`scenario_id` text,
+	`complexity` text,
+	`repetition` integer,
+	`retry_of` text,
+	`is_warmup` integer DEFAULT 0 NOT NULL,
+	`execution_kind` text NOT NULL,
+	`surface` text NOT NULL,
+	`agent_skills` text NOT NULL,
+	`agent_instructions_chars` integer,
+	`message_chars` integer,
+	`history_messages` integer DEFAULT 0 NOT NULL,
+	`history_chars` integer DEFAULT 0 NOT NULL,
+	`upload_count` integer DEFAULT 0 NOT NULL,
+	`upload_chars` integer DEFAULT 0 NOT NULL,
+	`steps` integer DEFAULT 0 NOT NULL,
+	`tool_calls` integer DEFAULT 0 NOT NULL,
+	`tool_errors` integer DEFAULT 0 NOT NULL,
+	`search_calls` integer DEFAULT 0 NOT NULL,
+	`search_results` integer DEFAULT 0 NOT NULL,
+	`artifact_count` integer DEFAULT 0 NOT NULL,
+	`reply_chars` integer DEFAULT 0 NOT NULL,
+	`reply_words` integer DEFAULT 0 NOT NULL,
+	`reply_source` text NOT NULL,
+	`hit_step_limit` integer DEFAULT 0 NOT NULL,
+	`task_success` integer DEFAULT 0 NOT NULL,
+	`scope_success` integer,
+	`response_delivered` integer DEFAULT 0 NOT NULL,
+	`persistence_success` integer,
+	`error_category` text,
+	`error_code` text,
+	`models` text DEFAULT '[]' NOT NULL,
+	`successful_calls` integer DEFAULT 0 NOT NULL,
+	`failed_calls` integer DEFAULT 0 NOT NULL,
+	`failed_attempts` integer DEFAULT 0 NOT NULL,
+	`fallback_used` integer DEFAULT 0 NOT NULL,
+	`calls_with_usage` integer DEFAULT 0 NOT NULL,
+	`calls_without_usage` integer DEFAULT 0 NOT NULL,
+	`calls_complete` integer DEFAULT 0 NOT NULL,
+	`usage_complete` integer DEFAULT 0 NOT NULL,
+	`total_prompt_tokens` integer,
+	`total_candidates_tokens` integer,
+	`total_tokens` integer,
+	`total_cached_tokens` integer,
+	`total_thoughts_tokens` integer,
+	`cached_usage_complete` integer DEFAULT 0 NOT NULL,
+	`thoughts_usage_complete` integer DEFAULT 0 NOT NULL,
+	`output_shape` text,
+	`requested_scope` text,
+	`measurement_version` integer DEFAULT 1 NOT NULL,
+	`app_version` text,
+	`prompt_version` text
+);
+--> statement-breakpoint
+CREATE INDEX `ai_executions_created_idx` ON `ai_executions` (`created_at`);--> statement-breakpoint
+CREATE INDEX `ai_executions_batch_idx` ON `ai_executions` (`batch_id`);--> statement-breakpoint
+CREATE INDEX `ai_executions_scenario_idx` ON `ai_executions` (`scenario_id`);--> statement-breakpoint
+CREATE INDEX `ai_executions_kind_idx` ON `ai_executions` (`execution_kind`);--> statement-breakpoint
+CREATE INDEX `ai_executions_source_idx` ON `ai_executions` (`source`);
