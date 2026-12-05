@@ -5,6 +5,12 @@ import { agents } from "@/db/schema";
 import { designAgentMeasured } from "@/lib/agent-factory";
 import { getApiKey, jsonError } from "@/lib/api";
 import { getViewer } from "@/lib/auth";
+import {
+  InsufficientCreditsError,
+  chargeExecutionForMeasurement,
+  requireMinimumBalance,
+  type Complexity,
+} from "@/lib/credits";
 import { createMeasurementContext } from "@/lib/measurement";
 import { toAgent } from "@/lib/serialize";
 import type { ExecutionMeasurement, ExecutionMetrics } from "@/lib/types";
@@ -44,6 +50,14 @@ export async function POST(req: NextRequest) {
   }
 
   const db = await getDb();
+  try {
+    await requireMinimumBalance(db, viewer.id);
+  } catch (error) {
+    if (error instanceof InsufficientCreditsError) {
+      return jsonError("You don't have enough credits for that task.", 402);
+    }
+    throw error;
+  }
   const context = createMeasurementContext({
     executionKind: "agent_creation",
     surface: "authenticated",
@@ -56,6 +70,7 @@ export async function POST(req: NextRequest) {
     callIndex: 0,
   });
 
+  // Build measurement
   const metrics: ExecutionMetrics = {
     steps: 1,
     toolCalls: 0,
@@ -105,6 +120,34 @@ export async function POST(req: NextRequest) {
         : "Could not create the agent.",
       502
     );
+  }
+
+  try {
+    await chargeExecutionForMeasurement({
+      db,
+      userId: viewer.id,
+      executionId: context.executionId,
+      usage: measurement.usage,
+      agentCategory: "agent_design",
+      complexity: (context.complexity ?? null) as Complexity | null,
+      reason: "Agent design",
+    });
+  } catch (error) {
+    if (error instanceof InsufficientCreditsError) {
+      await recordExecution({
+        context,
+        measurement,
+        outcome: {
+          taskSuccess: false,
+          responseDelivered: false,
+          persistenceSuccess: null,
+        },
+        error: measurement.error,
+        db,
+      });
+      return jsonError("You don't have enough credits for that task.", 402);
+    }
+    throw error;
   }
 
   const spec = result.spec;

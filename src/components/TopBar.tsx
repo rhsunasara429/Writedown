@@ -1,6 +1,6 @@
 "use client";
 
-import { MenuIcon, MoonIcon, SunIcon, ShieldIcon, ArrowRightIcon } from "./Icons";
+import { MenuIcon, MoonIcon, SunIcon, ShieldIcon, ArrowRightIcon, SparkleIcon } from "./Icons";
 
 interface Props {
   section: string;
@@ -11,6 +11,16 @@ interface Props {
   onToggleTheme: () => void;
   user: { guest?: boolean } | null;
   onSaveStudio?: () => void;
+  credits?: number | null;
+  onOpenCredits?: () => void;
+}
+
+function formatCredits(credits: number): string {
+  if (credits >= 1_000) {
+    const rounded = Math.round(credits / 50) * 50;
+    return `${rounded.toLocaleString()}`;
+  }
+  return credits.toLocaleString();
 }
 
 export default function TopBar({
@@ -22,9 +32,12 @@ export default function TopBar({
   onToggleTheme,
   user,
   onSaveStudio,
+  credits,
+  onOpenCredits,
 }: Props) {
   const aiLabel = aiReady ? "AI included" : "AI temporarily unavailable";
   const isGuest = user === null;
+  const showCredits = !isGuest && credits !== null && credits !== undefined && onOpenCredits;
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-surface/80 px-4 backdrop-blur-md sm:px-6">
@@ -53,7 +66,6 @@ export default function TopBar({
         {/* Guest mode notice */}
         {isGuest && onSaveStudio && (
           <>
-            {/* Small screens: just the save action */}
             <button
               type="button"
               onClick={onSaveStudio}
@@ -62,7 +74,6 @@ export default function TopBar({
               <ShieldIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               Save Studio
             </button>
-            {/* Desktop: prominent one-line pill */}
             <div className="hidden items-center gap-2.5 rounded-full border border-lime/40 bg-lime/10 py-1 pl-3.5 pr-1 shadow-[0_0_22px_rgba(215,247,91,0.12)] lg:inline-flex dark:border-lime/35 dark:bg-lime/10">
               <ShieldIcon className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
               <span className="whitespace-nowrap text-sm">
@@ -79,6 +90,23 @@ export default function TopBar({
               </button>
             </div>
           </>
+        )}
+
+        {/* Credit balance pill */}
+        {showCredits && (
+          <button
+            type="button"
+            onClick={onOpenCredits}
+            className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-primary/30 hover:bg-surface-soft"
+            aria-label={`You have ${credits} credits remaining. View credits.`}
+          >
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-[#101018]">
+              <SparkleIcon className="h-3 w-3" />
+            </span>
+            <span className="font-semibold text-ink">{formatCredits(credits as number)}</span>
+            <span className="hidden text-muted sm:inline">credits</span>
+            <ArrowRightIcon className="hidden h-3 w-3 text-muted transition group-hover:translate-x-0.5 sm:inline" />
+          </button>
         )}
 
         <span className="hidden items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-muted sm:inline-flex">

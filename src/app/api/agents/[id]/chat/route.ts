@@ -4,6 +4,13 @@ import { getDb } from "@/db";
 import { agents, messages, uploads } from "@/db/schema";
 import { getApiKey, jsonError } from "@/lib/api";
 import { getViewer } from "@/lib/auth";
+import {
+  agentCategoryFromSkills,
+  chargeExecutionForMeasurement,
+  Complexity,
+  InsufficientCreditsError,
+  requireMinimumBalance,
+} from "@/lib/credits";
 import { createMeasurementContext } from "@/lib/measurement";
 import { runAgentMeasured } from "@/lib/runtime";
 import { toAgent } from "@/lib/serialize";
@@ -60,6 +67,17 @@ export async function POST(
     filename: upload.filename,
     content: upload.content,
   }));
+  try {
+    await requireMinimumBalance(db, viewer.id);
+  } catch (error) {
+    if (error instanceof InsufficientCreditsError) {
+      return jsonError(
+        "You don't have enough credits for that task.",
+        402
+      );
+    }
+    throw error;
+  }
   const context = createMeasurementContext({
     executionKind: "student_task",
     surface: "authenticated",
@@ -97,6 +115,37 @@ export async function POST(
         : "The agent failed to respond.",
       502
     );
+  }
+
+  try {
+    await chargeExecutionForMeasurement({
+      db,
+      userId: viewer.id,
+      executionId: context.executionId,
+      usage: measurement.usage,
+      agentCategory: agentCategoryFromSkills(agent.skills),
+      complexity: (context.complexity ?? null) as Complexity | null,
+      reason: `${agent.name} task`,
+    });
+  } catch (error) {
+    if (error instanceof InsufficientCreditsError) {
+      await recordExecution({
+        context,
+        measurement,
+        outcome: {
+          taskSuccess: false,
+          responseDelivered: false,
+          persistenceSuccess: null,
+        },
+        error: measurement.error,
+        db,
+      });
+      return jsonError(
+        "You don't have enough credits for that task.",
+        402
+      );
+    }
+    throw error;
   }
 
   const now = Date.now();

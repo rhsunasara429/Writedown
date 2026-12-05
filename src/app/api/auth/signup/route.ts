@@ -8,6 +8,7 @@ import {
   hashPassword,
   setSessionCookie,
   toPublicUser,
+  grantStarterCredits,
 } from "@/lib/auth";
 import { isServerKeyConfigured, jsonError } from "@/lib/api";
 
@@ -56,9 +57,10 @@ export async function POST(req: NextRequest) {
     return jsonError("An account with this email already exists. Try signing in.", 409);
   }
 
+  const balance = await grantStarterCredits(db, row.id);
   const { token, expiresAt } = await createSession(row.id);
   const res = NextResponse.json({
-    user: toPublicUser(row),
+    user: toPublicUser({ ...row, credits: balance, creditsStarterGranted: 1 }),
     aiReady: await isServerKeyConfigured(),
   });
   setSessionCookie(res, token, expiresAt);

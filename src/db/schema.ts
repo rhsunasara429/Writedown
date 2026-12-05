@@ -12,6 +12,8 @@ export const users = sqliteTable("users", {
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
   createdAt: integer("created_at").notNull(),
+  credits: integer("credits").notNull().default(0),
+  creditsStarterGranted: integer("credits_starter_granted").notNull().default(0),
 });
 
 export const sessions = sqliteTable(
@@ -212,5 +214,32 @@ export const aiAttempts = sqliteTable(
       table.attemptIndex
     ),
     index("ai_attempts_model_idx").on(table.model),
+  ]
+);
+
+// ---------------------------------------------------------------------------
+// Credit engine. One row per auditable credit movement per user.
+// ---------------------------------------------------------------------------
+
+export const creditTransactions = sqliteTable(
+  "credit_transactions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    type: text("type").notNull(), // 'starter' | 'deduct' | 'refund'
+    amount: integer("amount").notNull(), // signed: positive adds, negative deducts
+    balanceAfter: integer("balance_after").notNull(),
+    reason: text("reason").notNull(),
+    executionId: text("execution_id"),
+    agentCategory: text("agent_category"), // chat | agent_design | deck_design | report_design
+    complexity: text("complexity"),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("credit_transactions_user_idx").on(table.userId),
+    index("credit_transactions_execution_idx").on(table.executionId),
   ]
 );

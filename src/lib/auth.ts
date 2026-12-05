@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, gt, type InferSelectModel } from "drizzle-orm";
 import { getDb } from "@/db";
+import type { Database } from "@/db";
 import { sessions, users } from "@/db/schema";
 import type { PublicUser } from "./types";
 
@@ -105,6 +106,7 @@ export function toPublicUser(row: UserRow): PublicUser {
     name: row.name,
     email: row.email,
     createdAt: row.createdAt,
+    credits: row.credits ?? 0,
   };
 }
 
@@ -187,4 +189,11 @@ export function clearSessionCookie(res: NextResponse): void {
     path: "/",
     maxAge: 0,
   });
+}
+
+export async function grantStarterCredits(db: Database, userId: string): Promise<number> {
+  const { createCreditEngine } = await import("@/lib/credits");
+  const engine = await createCreditEngine(db);
+  const { balance } = await engine.grantStarter(userId);
+  return balance ?? 0;
 }

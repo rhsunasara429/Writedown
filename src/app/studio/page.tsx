@@ -22,6 +22,9 @@ import GuestBanner from "@/components/GuestBanner";
 import HistoryView from "@/components/HistoryView";
 import SettingsModal from "@/components/SettingsModal";
 import TopBar from "@/components/TopBar";
+import CreditBalanceDisplay, {
+  CreditDetailsModal,
+} from "@/components/CreditBalanceDisplay";
 import { LogoMark } from "@/components/Brand";
 
 function messageOf(error: unknown, fallback: string): string {
@@ -43,6 +46,11 @@ export default function Home() {
   const [aiReady, setAiReady] = useState(false);
   const [darkMode, setDarkMode] = useState(prefersDark);
   const activeRequestRef = useRef(0);
+  const [credits, setCredits] = useState<number | null>(null);
+  const [creditsDetails, setCreditsDetails] = useState<{
+    credits: number;
+    tasksRemaining: Record<string, { label: string; unit: string; remaining: number }>;
+  } | null>(null);
 
   // Guest workspace (in-memory, cleared on refresh)
   const guestWorkspace = useGuestWorkspace();
@@ -186,6 +194,58 @@ export default function Home() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
+
+  useEffect(() => {
+    if (isGuest || !user) return;
+    (async () => {
+      try {
+        const data = await apiFetch<{ credits: number }>("/api/credits/balance", {
+          cache: "no-store",
+        });
+        setCredits(data.credits);
+      } catch (_err) {
+        if (!(_err instanceof ApiError && _err.status === 401)) {
+          // Keep the last known balance; a transient error should not blank it.
+        }
+      }
+    })();
+  }, [isGuest, user]);
+
+  const refreshCreditsDetails = useCallback(async () => {
+    if (isGuest) return;
+    try {
+      const data = await apiFetch<{
+        credits: number;
+        tasksRemaining: Record<string, { label: string; unit: string; remaining: number }>;
+      }>("/api/credits/balance", { cache: "no-store" });
+      setCreditsDetails(data);
+    } catch (_err) {
+      if (!(_err instanceof ApiError && _err.status === 401)) {
+        // Ignore transient errors
+      }
+    }
+  }, [isGuest]);
+
+  const refreshCredits = useCallback(async () => {
+    if (isGuest) return;
+    try {
+      const data = await apiFetch<{ credits: number }>("/api/credits/balance", {
+        cache: "no-store",
+      });
+      setCredits(data.credits);
+    } catch (_err) {
+      if (!(_err instanceof ApiError && _err.status === 401)) {
+        // Ignore transient errors
+      }
+    }
+  }, [isGuest]);
+
+  const [showCreditsModal, setShowCreditsModal] = useState(false);
+
+  const handleOpenCredits = useCallback(() => {
+    void refreshCreditsDetails();
+    setShowCreditsModal(true);
+  }, [refreshCreditsDetails]);
 
   const resetWorkspace = useCallback(() => {
     activeRequestRef.current += 1;
@@ -501,7 +561,7 @@ export default function Home() {
         
         // Update guest workspace
         guestWorkspace.setMessages(activeAgent.id, data.messages);
-      } else {
+        } else {
         // Authenticated: use server chat API
         const data = await apiFetch<{
           reply: string;
@@ -520,6 +580,7 @@ export default function Home() {
             createdAt: Date.now(),
           },
         ]);
+        void refreshCredits();
       }
     } catch (err) {
       setError(messageOf(err, "The agent failed to respond."));
@@ -624,7 +685,13 @@ export default function Home() {
           onToggleTheme={() => applyTheme(!darkMode)}
           user={user}
           onSaveStudio={() => setShowAuth(true)}
+          credits={credits}
+          onOpenCredits={handleOpenCredits}
         />
+
+        {credits !== null && (
+          <CreditBalanceDisplay compact />
+        )}
 
         {user === null && (
           <GuestBanner
@@ -774,6 +841,15 @@ export default function Home() {
           onThemeChange={applyTheme}
           onLogout={() => void handleLogout()}
           onAccountDeleted={handleAccountDeleted}
+        />
+      )}
+
+      {!isGuest && creditsDetails && (
+        <CreditDetailsModal
+          open={showCreditsModal}
+          onClose={() => setShowCreditsModal(false)}
+          credits={creditsDetails.credits}
+          tasksRemaining={creditsDetails.tasksRemaining}
         />
       )}
     </div>
