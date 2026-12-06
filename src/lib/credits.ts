@@ -11,6 +11,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import type { InferSelectModel } from "drizzle-orm";
 
 export const STARTER_CREDITS = 7_500;
+export const GUEST_STARTER_CREDITS = 2_500;
 export const TOKENS_PER_CREDIT = 10;
 export const MIN_ACTION_CREDITS = 36;
 
@@ -228,24 +229,39 @@ function toTransaction(row: CreditTransactionRow): CreditTransaction {
 
 type CreditTransactionRow = InferSelectModel<typeof creditTransactions>;
 
+export interface StarterGrantOptions {
+  amount?: number;
+  reason?: string;
+  idempotencyKey?: string;
+}
+
 export class CreditEngine {
   constructor(private store: CreditStore) {}
 
   /** Grants the one-time starter allowance to a brand-new user. Idempotent. */
-  async grantStarter(userId: string): Promise<{ granted: boolean; balance: number | null }> {
-    const newBalance = await this.store.claimStarterGrant(userId, STARTER_CREDITS);
+  async grantStarter(
+    userId: string,
+    options: StarterGrantOptions = {}
+  ): Promise<{ granted: boolean; balance: number | null }> {
+    const amount = Math.max(
+      0,
+      Math.floor(options.amount ?? STARTER_CREDITS)
+    );
+    const newBalance = await this.store.claimStarterGrant(userId, amount);
     if (newBalance === null) {
       const balance = await this.store.getBalance(userId);
       return { granted: false, balance: balance ?? null };
     }
-    const key = `starter:${userId}`;
+    const key = options.idempotencyKey ?? `starter:${userId}`;
     await this.store.insertTransaction({
       id: crypto.randomUUID(),
       userId,
       type: "starter",
-      amount: STARTER_CREDITS,
+      amount,
       balanceAfter: newBalance,
-      reason: "One-time starter allowance (7,500 credits)",
+      reason:
+        options.reason ??
+        `One-time starter allowance (${amount.toLocaleString("en-US")} credits)`,
       executionId: null,
       agentCategory: null,
       complexity: null,
@@ -253,6 +269,16 @@ export class CreditEngine {
       createdAt: Date.now(),
     });
     return { granted: true, balance: newBalance };
+  }
+
+  /** Grants the one-time guest allowance. Idempotent per guest user. */
+  async grantGuestStarter(
+    userId: string
+  ): Promise<{ granted: boolean; balance: number | null }> {
+    return this.grantStarter(userId, {
+      amount: GUEST_STARTER_CREDITS,
+      reason: "One-time guest starter allowance (2,500 credits)",
+    });
   }
 
   /** Deducts credits for an execution, guarded by idempotency key and balance. */

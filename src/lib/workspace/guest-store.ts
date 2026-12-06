@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Agent, ChatMessage, UploadRecord, Skill, ThemeName } from "@/lib/types";
 
 export interface GuestAgent extends Agent {
@@ -15,22 +15,63 @@ export interface GuestWorkspace {
   uploads: Record<string, UploadRecord[]>;
 }
 
-const initialState: GuestWorkspace = {
-  agents: [],
-  activeAgentId: null,
-  messages: {},
-  uploads: {},
-};
+const GUEST_WORKSPACE_STORAGE_KEY = "writedown:guest-workspace:v1";
 
-export function createGuestWorkspace() {
-  return { ...initialState };
+export function createGuestWorkspace(): GuestWorkspace {
+  return {
+    agents: [],
+    activeAgentId: null,
+    messages: {},
+    uploads: {},
+  };
+}
+
+function loadGuestWorkspace(): GuestWorkspace {
+  if (typeof window === "undefined") return createGuestWorkspace();
+  try {
+    const raw = window.sessionStorage.getItem(GUEST_WORKSPACE_STORAGE_KEY);
+    if (!raw) return createGuestWorkspace();
+    const parsed = JSON.parse(raw) as Partial<GuestWorkspace> | null;
+    if (!parsed || !Array.isArray(parsed.agents)) return createGuestWorkspace();
+    return {
+      agents: parsed.agents,
+      activeAgentId: parsed.activeAgentId ?? null,
+      messages: parsed.messages ?? {},
+      uploads: parsed.uploads ?? {},
+    };
+  } catch {
+    return createGuestWorkspace();
+  }
+}
+
+export function clearGuestWorkspaceStorage(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(GUEST_WORKSPACE_STORAGE_KEY);
+  } catch {
+    // Storage may be unavailable in private browsing.
+  }
 }
 
 export function useGuestWorkspace() {
-  const [workspace, setWorkspace] = useState<GuestWorkspace>(initialState);
+  // sessionStorage survives refreshes but is scoped to this tab, so closing the
+  // tab (or resetting the guest session) starts a fresh workspace.
+  const [workspace, setWorkspace] = useState<GuestWorkspace>(loadGuestWorkspace);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        GUEST_WORKSPACE_STORAGE_KEY,
+        JSON.stringify(workspace)
+      );
+    } catch {
+      // Keep the in-memory workspace usable when storage is unavailable.
+    }
+  }, [workspace]);
 
   const reset = useCallback(() => {
-    setWorkspace(initialState);
+    clearGuestWorkspaceStorage();
+    setWorkspace(createGuestWorkspace());
   }, []);
 
   const addAgent = useCallback((agent: GuestAgent) => {

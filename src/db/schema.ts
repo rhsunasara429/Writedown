@@ -6,15 +6,28 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
-export const users = sqliteTable("users", {
-  id: text("id").primaryKey(),
-  email: text("email").notNull().unique(),
-  name: text("name").notNull(),
-  passwordHash: text("password_hash").notNull(),
-  createdAt: integer("created_at").notNull(),
-  credits: integer("credits").notNull().default(0),
-  creditsStarterGranted: integer("credits_starter_granted").notNull().default(0),
-});
+export const users = sqliteTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    email: text("email").notNull().unique(),
+    name: text("name").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    credits: integer("credits").notNull().default(0),
+    creditsStarterGranted: integer("credits_starter_granted")
+      .notNull()
+      .default(0),
+    // Guest accounts live in the same table so the existing credit engine and
+    // transaction FK keep working. Authentication always filters isGuest = 0.
+    isGuest: integer("is_guest").notNull().default(0),
+    // HMAC of the creation IP. The raw address is never stored.
+    guestIpHash: text("guest_ip_hash"),
+  },
+  (table) => [
+    index("users_guest_ip_idx").on(table.guestIpHash, table.createdAt),
+  ]
+);
 
 export const sessions = sqliteTable(
   "sessions",

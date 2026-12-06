@@ -36,6 +36,19 @@ async function sha256(value: string): Promise<string> {
     .join("");
 }
 
+/** Hashes a session token before it is stored. Raw tokens never touch D1. */
+export async function hashSessionToken(token: string): Promise<string> {
+  return sha256(token);
+}
+
+/** Cryptographically random, URL-safe session token (256 bits of entropy). */
+export function createSessionToken(): string {
+  return bytesToBase64(crypto.getRandomValues(new Uint8Array(32)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey(
@@ -100,26 +113,31 @@ export async function verifyPassword(
   }
 }
 
-export function toPublicUser(row: UserRow): PublicUser {
+type PublicUserRow = Pick<
+  UserRow,
+  "id" | "name" | "email" | "createdAt" | "credits" | "creditsStarterGranted"
+> & { isGuest?: number | null };
+
+export function toPublicUser(row: PublicUserRow): PublicUser {
   return {
     id: row.id,
     name: row.name,
     email: row.email,
     createdAt: row.createdAt,
+    guest: row.isGuest === 1,
     credits: row.credits ?? 0,
   };
 }
 
 export async function createSession(
-  userId: string
+  userId: string,
+  options: { days?: number; now?: number } = {}
 ): Promise<{ token: string; expiresAt: number }> {
-  const token = bytesToBase64(crypto.getRandomValues(new Uint8Array(32)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-  const id = await sha256(token);
-  const now = Date.now();
-  const expiresAt = now + SESSION_DAYS * 24 * 60 * 60 * 1000;
+  const token = createSessionToken();
+  const id = await hashSessionToken(token);
+  const now = options.now ?? Date.now();
+  const days = options.days ?? SESSION_DAYS;
+  const expiresAt = now + days * 24 * 60 * 60 * 1000;
   const db = await getDb();
   await db.insert(sessions).values({ id, userId, createdAt: now, expiresAt });
   return { token, expiresAt };
@@ -131,18 +149,24 @@ export async function getSession(
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const sessionId = await sha256(token);
+  const sessionId = await hashSessionToken(token);
   const db = await getDb();
   const [row] = await db
     .select({ sessionId: sessions.id, user: users })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(
-      and(eq(sessions.id, sessionId), gt(sessions.expiresAt, Date.now()))
+      and(
+        eq(sessions.id, sessionId),
+        gt(sessions.expiresAt, Date.now()),
+        // Guest accounts share the users/sessions tables, but a guest
+        // identity may never authenticate as a registered user.
+        eq(users.isGuest, 0)
+      )
     )
     .limit(1);
 
-  if (!row) return null;
+  if (!row || row.user.isGuest === 1) return null;
   return { user: toPublicUser(row.user), sessionId: row.sessionId };
 }
 

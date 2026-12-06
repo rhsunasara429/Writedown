@@ -11,3 +11,11 @@ USAGE_TEST_ENV=local
 
 # local | preview | test. Production is rejected by the endpoint.
 USAGE_MEASUREMENT_ENV=local
+
+# Guest identity. Set a long random value in production; guest creation fails
+# closed when this is missing there. Local development uses a dev-only default.
+GUEST_IP_HMAC_SECRET=replace-with-a-long-random-secret
+
+# Guest creation limit per IP (default 5) within the window below (default 24h).
+GUEST_CREATION_LIMIT_PER_IP=5
+GUEST_CREATION_WINDOW_HOURS=24
