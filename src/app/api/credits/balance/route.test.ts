@@ -88,9 +88,9 @@ describe("credit balance route", () => {
       credits: 7_433,
       starterAllowance: 7_500,
       agentCreationCost: {
-        estimatedCredits: 57,
-        minCredits: 54,
-        maxCredits: 57,
+        estimatedCredits: 0,
+        minCredits: 0,
+        maxCredits: 0,
       },
       activeAgent: null,
     });

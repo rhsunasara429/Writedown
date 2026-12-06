@@ -5,24 +5,8 @@ import { agents } from "@/db/schema";
 import { designAgentMeasured } from "@/lib/agent-factory";
 import { getApiKey, jsonError } from "@/lib/api";
 import { getViewer } from "@/lib/auth";
-import {
-  chargedCreditOutcome,
-  insufficientCreditsOutcome,
-  notChargedCreditOutcome,
-  refundPendingCreditOutcome,
-  refundedCreditOutcome,
-} from "@/lib/credit-outcomes";
-import {
-  agentCreationCostEstimate,
-  InsufficientCreditsError,
-  chargeExecutionForMeasurement,
-  createCreditEngine,
-  refundExecutionCharge,
-  requireMinimumBalance,
-  type Complexity,
-} from "@/lib/credits";
-import { createMeasurementContext } from "@/lib/measurement";
 import { toAgent } from "@/lib/serialize";
+import { createMeasurementContext } from "@/lib/measurement";
 import type { ExecutionMeasurement, ExecutionMetrics } from "@/lib/types";
 import { aggregateUsage } from "@/lib/usage-summary";
 import { recordExecution } from "@/lib/usage-recorder";
@@ -60,27 +44,8 @@ export async function POST(req: NextRequest) {
   }
 
   const db = await getDb();
-  const estimate = agentCreationCostEstimate();
-  try {
-    await requireMinimumBalance(db, viewer.id, estimate.estimatedCredits);
-  } catch (error) {
-    if (error instanceof InsufficientCreditsError) {
-      const credit = insufficientCreditsOutcome({
-        requiredCredits: error.requiredCredits,
-        availableCredits: error.availableCredits,
-      });
-      return NextResponse.json(
-        {
-          error: credit.message,
-          code: "INSUFFICIENT_CREDITS",
-          credit,
-        },
-        { status: 402 }
-      );
-    }
-    throw error;
-  }
 
+  // Agent creation is free for everyone (no credit pre-check, no charge).
   const context = createMeasurementContext({
     executionKind: "agent_creation",
     surface: "authenticated",
@@ -136,58 +101,12 @@ export async function POST(req: NextRequest) {
       error: result.error,
       db,
     });
-    const engine = await createCreditEngine(db);
-    const credit = notChargedCreditOutcome({
-      balanceAfter: await engine.getBalance(viewer.id),
-    });
-    return NextResponse.json(
-      {
-        error: credit.message,
-        code: "TASK_FAILED",
-        credit,
-      },
-      { status: 502 }
+    return jsonError(
+      result.error instanceof Error
+        ? result.error.message
+        : "Could not create the agent.",
+      502
     );
-  }
-
-  let charge: Awaited<ReturnType<typeof chargeExecutionForMeasurement>>;
-  try {
-    charge = await chargeExecutionForMeasurement({
-      db,
-      userId: viewer.id,
-      executionId: context.executionId,
-      usage: measurement.usage,
-      agentCategory: "agent_design",
-      complexity: (context.complexity ?? null) as Complexity | null,
-      reason: "Agent design",
-    });
-  } catch (error) {
-    if (error instanceof InsufficientCreditsError) {
-      await recordExecution({
-        context,
-        measurement,
-        outcome: {
-          taskSuccess: false,
-          responseDelivered: false,
-          persistenceSuccess: null,
-        },
-        error: measurement.error,
-        db,
-      });
-      const credit = insufficientCreditsOutcome({
-        requiredCredits: error.requiredCredits,
-        availableCredits: error.availableCredits,
-      });
-      return NextResponse.json(
-        {
-          error: credit.message,
-          code: "INSUFFICIENT_CREDITS",
-          credit,
-        },
-        { status: 402 }
-      );
-    }
-    throw error;
   }
 
   const spec = result.spec;
@@ -206,32 +125,6 @@ export async function POST(req: NextRequest) {
   try {
     await db.insert(agents).values(row);
   } catch (error) {
-    let credit = notChargedCreditOutcome({ balanceAfter: charge.balanceAfter });
-    if (charge.charged > 0) {
-      try {
-        const refund = await refundExecutionCharge({
-          db,
-          userId: viewer.id,
-          executionId: context.executionId,
-          amount: charge.charged,
-          reason: "Automatic refund: agent could not be saved",
-          agentCategory: "agent_design",
-          complexity: (context.complexity ?? null) as Complexity | null,
-        });
-        credit = refundedCreditOutcome({
-          charged: charge.charged,
-          refunded: refund.charged,
-          balanceAfter: refund.balanceAfter,
-        });
-      } catch {
-        const engine = await createCreditEngine(db);
-        credit = refundPendingCreditOutcome({
-          charged: charge.charged,
-          balanceAfter: await engine.getBalance(viewer.id),
-        });
-      }
-    }
-
     await recordExecution({
       context: {
         ...context,
@@ -247,13 +140,9 @@ export async function POST(req: NextRequest) {
       error,
       db,
     });
-    return NextResponse.json(
-      {
-        error: credit.message,
-        code: "TASK_NOT_DELIVERED",
-        credit,
-      },
-      { status: 502 }
+    return jsonError(
+      "The agent could not be saved.",
+      502
     );
   }
 
@@ -272,11 +161,5 @@ export async function POST(req: NextRequest) {
     db,
   });
 
-  return NextResponse.json({
-    agent: toAgent(row),
-    credit: chargedCreditOutcome({
-      charged: charge.charged,
-      balanceAfter: charge.balanceAfter,
-    }),
-  });
+  return NextResponse.json({ agent: toAgent(row) });
 }

@@ -78,16 +78,30 @@ export default function CreateAgentModal({
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-line bg-paper px-3.5 py-3">
             <SparkleIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <div>
-              <p className="text-xs font-semibold text-ink">
-                About {creditEstimate.estimatedCredits} credits to build your agent
-              </p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                {creditEstimate.minCredits}–{creditEstimate.maxCredits} depending on
-                the work
-                {availableCredits !== null && availableCredits !== undefined
-                  ? ` · ${availableCredits.toLocaleString()} credits available`
-                  : ""}
-              </p>
+              {creditEstimate.estimatedCredits > 0 ? (
+                <>
+                  <p className="text-xs font-semibold text-ink">
+                    About {creditEstimate.estimatedCredits} credits to build your agent
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                    {creditEstimate.minCredits}–{creditEstimate.maxCredits} depending on
+                    the work
+                    {availableCredits !== null && availableCredits !== undefined
+                      ? ` · ${availableCredits.toLocaleString()} credits available`
+                      : ""}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-semibold text-ink">Agent creation is free</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                    You will not be charged to create or edit agents.
+                    {availableCredits !== null && availableCredits !== undefined
+                      ? ` · ${availableCredits.toLocaleString()} credits available`
+                      : ""}
+                  </p>
+                </>
+              )}
             </div>
           </div>
         )}

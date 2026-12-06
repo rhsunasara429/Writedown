@@ -6,7 +6,6 @@ import { getViewer } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
 import type { CreditBalanceResponse } from "@/lib/credit-types";
 import {
-  agentCreationCostEstimate,
   createCreditEngine,
   studentAgentKeyFromSkills,
   studentTaskCostEstimates,
@@ -64,7 +63,12 @@ export async function GET(req: NextRequest) {
       starterAllowance: STARTER_CREDITS,
       tasksRemaining,
       estimatedCosts,
-      agentCreationCost: agentCreationCostEstimate(),
+      // Agent creation and configuration are free for everyone.
+      agentCreationCost: {
+        estimatedCredits: 0,
+        minCredits: 0,
+        maxCredits: 0,
+      },
       activeAgent,
     } satisfies CreditBalanceResponse,
     { headers: { "Cache-Control": "no-store" } }

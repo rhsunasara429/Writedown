@@ -6,6 +6,7 @@ import type {
   ChatMessage,
   PublicUser,
   SettingsTab,
+  Skill,
   UploadRecord,
 } from "@/lib/types";
 import type {
@@ -41,6 +42,24 @@ async function loadCreditBalance(agentId?: string): Promise<CreditBalanceRespons
   });
 }
 
+async function loadGuestCreditBalance(skillsParam?: string): Promise<CreditBalanceResponse> {
+  const query = skillsParam ? `?skills=${encodeURIComponent(skillsParam)}` : "";
+  return apiFetch<CreditBalanceResponse>(`/api/guest/credits${query}`, {
+    cache: "no-store",
+  });
+}
+
+async function createGuestSession(): Promise<void> {
+  const res = await fetch("/api/guest/session", {
+    method: "POST",
+    credentials: "same-origin",
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error ?? "Could not start a guest session.");
+  }
+}
+
 function prefersDark(): boolean {
   if (typeof window === "undefined") return false;
   const saved = localStorage.getItem("studio-theme");
@@ -60,6 +79,13 @@ export default function Home() {
     null
   );
   const [creditOutcome, setCreditOutcome] = useState<CreditOutcome | null>(null);
+
+  // Guest state
+  const [guestCredits, setGuestCredits] = useState<number | null>(null);
+  const [guestCreditsLoading, setGuestCreditsLoading] = useState(false);
+  const [guestSessionExpired, setGuestSessionExpired] = useState(false);
+  const [showSignUpPrompt, setShowSignUpPrompt] = useState(false);
+  const [requiredCredits, setRequiredCredits] = useState<number | null>(null);
 
   // Guest workspace (in-memory, cleared on refresh)
   const guestWorkspace = useGuestWorkspace();
@@ -205,11 +231,20 @@ export default function Home() {
   }, [darkMode]);
 
   const refreshCredits = useCallback(
-    async (agentId?: string) => {
-      if (!user || user.guest) return;
+    async (agentId?: string, skills?: readonly Skill[]) => {
+      if (!user) return;
       try {
-        const data = await loadCreditBalance(agentId);
-        setCreditBalance(data);
+        if (user.guest) {
+          const data = await loadGuestCreditBalance(
+            skills && skills.length > 0 ? skills.join(",") : undefined
+          );
+          setGuestCredits(data.credits);
+          setCreditBalance(data);
+          setGuestSessionExpired(false);
+        } else {
+          const data = await loadCreditBalance(agentId);
+          setCreditBalance(data);
+        }
       } catch {
         // Keep the last backend-confirmed balance during a transient failure.
       }
@@ -232,6 +267,59 @@ export default function Home() {
       cancelled = true;
     };
   }, [activeId, user]);
+
+  useEffect(() => {
+    if (!isGuest) return;
+    let cancelled = false;
+    let mounted = true;
+    (async () => {
+      try {
+        setGuestCreditsLoading(true);
+        setGuestSessionExpired(false);
+        // Ensure a persistent guest session exists before reading credits.
+        try {
+          await loadGuestCreditBalance();
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 401) {
+            // Session missing or expired. Create a fresh one, then reload.
+            await createGuestSession();
+          }
+          throw err;
+        }
+        const data = await loadGuestCreditBalance();
+        if (!cancelled && mounted) {
+          setGuestCredits(data.credits);
+          setCreditBalance(data);
+          setGuestSessionExpired(false);
+        }
+      } catch (err) {
+        if (!cancelled && mounted) {
+          if (err instanceof ApiError && err.status === 401) {
+            setGuestSessionExpired(true);
+            setGuestCredits(null);
+          } else {
+            setGuestCredits(null);
+          }
+        }
+      } finally {
+        if (!cancelled && mounted) {
+          setGuestCreditsLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      mounted = false;
+    };
+  }, [isGuest]);
+
+  // Reset sign-up prompt when the auth modal closes.
+  useEffect(() => {
+    if (!showAuth) {
+      setShowSignUpPrompt(false);
+      setRequiredCredits(null);
+    }
+  }, [showAuth]);
 
   const [showCreditsModal, setShowCreditsModal] = useState(false);
 
@@ -256,6 +344,10 @@ export default function Home() {
     setError("");
     setCreditBalance(null);
     setCreditOutcome(null);
+    setGuestCredits(null);
+    setGuestCreditsLoading(false);
+    setGuestSessionExpired(false);
+    setShowSignUpPrompt(false);
     setLoadingAgents(false);
     setSending(false);
     setUploading(false);
@@ -280,7 +372,7 @@ export default function Home() {
     activeRequestRef.current = requestId;
     setActiveId(id);
     setCreditOutcome(null);
-    
+
     if (isGuest) {
       // Guest: load from memory
       const agentMessages = guestWorkspace.workspace.messages[id] ?? [];
@@ -288,6 +380,9 @@ export default function Home() {
       if (activeRequestRef.current !== requestId) return;
       setMessages(agentMessages);
       setUploads(agentUploads);
+      // Refresh guest credits with task cost estimates for this agent's skills.
+      const skills = effectiveAgents.find((a) => a.id === activeId)?.skills ?? [];
+      void refreshCredits(activeId ?? undefined, skills);
       return;
     }
 
@@ -340,6 +435,7 @@ export default function Home() {
     setActiveId(null);
     setCreditOutcome(null);
     setAuthChecked(true);
+    setShowSignUpPrompt(false);
 
     // If we have guest workspace data, migrate it to the authenticated account
     if (guestWorkspaceData && guestWorkspaceData.agents.length > 0) {
@@ -434,6 +530,7 @@ export default function Home() {
         clearActive();
         setActiveId(guestAgent.id);
         setActiveTab("home");
+        void refreshCredits();
       } else {
         // Authenticated: create agent on server
         const data = await apiFetch<{ agent: Agent; credit: CreditOutcome }>(
@@ -563,15 +660,28 @@ export default function Home() {
         });
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
-          throw new ApiError(data.error ?? "The agent failed to respond.", response.status);
+          if (response.status === 402 && data.code === "INSUFFICIENT_CREDITS") {
+            setShowSignUpPrompt(true);
+            setShowAuth(true);
+            setRequiredCredits(data.credit?.requiredCredits ?? null);
+            setError(data.error ?? "Not enough credits to complete this task.");
+            return;
+          }
+          throw new ApiError(data.error ?? "The agent failed to respond.", response.status, {
+            code: data.code,
+            credit: data.credit,
+          });
         }
         const data = await response.json();
-        
+
         // Replace optimistic with actual messages
         setMessages(data.messages);
-        
+
         // Update guest workspace
         guestWorkspace.setMessages(activeAgent.id, data.messages);
+
+        // Refresh guest credits after every successful AI task
+        void refreshCredits();
       } else {
         // Authenticated: use server chat API
         const data = await apiFetch<{
@@ -706,6 +816,9 @@ export default function Home() {
           onSaveStudio={() => setShowAuth(true)}
           credits={creditBalance?.credits ?? null}
           onOpenCredits={handleOpenCredits}
+          guestCredits={guestCredits}
+          guestCreditsLoading={guestCreditsLoading}
+          guestSessionExpired={guestSessionExpired}
         />
 
         {creditOutcome && (
@@ -717,6 +830,8 @@ export default function Home() {
         {user === null && (
           <GuestBanner
             user={{ guest: true }}
+            currentCredits={guestCredits}
+            requiredCredits={showSignUpPrompt ? requiredCredits : null}
             onSignUp={handleAuthenticated}
             guestWorkspace={guestWorkspace.workspace}
             showAuth={showAuth}

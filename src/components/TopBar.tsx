@@ -13,6 +13,9 @@ interface Props {
   onSaveStudio?: () => void;
   credits?: number | null;
   onOpenCredits?: () => void;
+  guestCredits?: number | null;
+  guestCreditsLoading?: boolean;
+  guestSessionExpired?: boolean;
 }
 
 export default function TopBar({
@@ -26,10 +29,14 @@ export default function TopBar({
   onSaveStudio,
   credits,
   onOpenCredits,
+  guestCredits,
+  guestCreditsLoading,
+  guestSessionExpired,
 }: Props) {
   const aiLabel = aiReady ? "AI included" : "AI temporarily unavailable";
   const isGuest = user === null;
   const showCredits = !isGuest && credits !== null && credits !== undefined && onOpenCredits;
+  const showGuestCredits = isGuest && !guestSessionExpired && (guestCredits !== null && guestCredits !== undefined || guestCreditsLoading);
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-surface/80 px-4 backdrop-blur-md sm:px-6">
@@ -70,7 +77,7 @@ export default function TopBar({
               <ShieldIcon className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
               <span className="whitespace-nowrap text-sm">
                 <span className="font-semibold text-ink">Guest workspace</span>
-                <span className="text-muted"> — agents reset on refresh</span>
+                <span className="text-muted"> — agents reset when the tab is closed</span>
               </span>
               <button
                 type="button"
@@ -84,7 +91,7 @@ export default function TopBar({
           </>
         )}
 
-        {/* Credit balance pill */}
+        {/* Credit balance pill — authenticated */}
         {showCredits && (
           <button
             type="button"
@@ -101,6 +108,35 @@ export default function TopBar({
             <span className="hidden text-muted sm:inline">credits</span>
             <ArrowRightIcon className="hidden h-3 w-3 text-muted transition group-hover:translate-x-0.5 sm:inline" />
           </button>
+        )}
+
+        {/* Credit balance pill — guest */}
+        {showGuestCredits && (
+          guestCreditsLoading ? (
+            <span
+              className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-muted"
+              aria-label="Loading your credits"
+              role="status"
+            >
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-[#101018]">
+                <SparkleIcon className="h-3 w-3" />
+              </span>
+              <span className="h-3.5 w-10 animate-pulse rounded bg-surface-soft" />
+            </span>
+          ) : (
+            <span
+              className="inline-flex items-center gap-2 rounded-full border border-lime/40 bg-lime/10 px-2.5 py-1 text-[11px] font-medium text-ink dark:border-lime/35 dark:bg-lime/10"
+              aria-label={`You have ${guestCredits} guest credits remaining`}
+            >
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-[#101018]">
+                <SparkleIcon className="h-3 w-3" />
+              </span>
+              <span className="font-semibold text-ink">
+                {(guestCredits as number).toLocaleString()}
+              </span>
+              <span className="hidden text-muted sm:inline">credits</span>
+            </span>
+          )
         )}
 
         <span className="hidden items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-muted sm:inline-flex">

@@ -6,12 +6,40 @@ import { toAgent } from "@/lib/serialize";
 import type { ExecutionMeasurement, ExecutionMetrics } from "@/lib/types";
 import { aggregateUsage } from "@/lib/usage-summary";
 import { recordExecution } from "@/lib/usage-recorder";
+import { getGuestFromRequest } from "@/lib/guest-auth";
+import { checkRateLimit, getGuestRateLimitConfig, RateLimitError } from "@/lib/rate-limit";
+
+const MAX_DESCRIPTION_LENGTH = 2000;
 
 export async function POST(req: NextRequest) {
+  let guestId: string | null = null;
+
+  try {
+    const guest = await getGuestFromRequest(req);
+    if (!guest) {
+      return jsonError("Invalid or missing guest session.", 401);
+    }
+    guestId = guest.guest.id;
+
+    try {
+      const rateLimitConfig = await getGuestRateLimitConfig("design");
+      checkRateLimit(guestId, "design", rateLimitConfig);
+    } catch (error) {
+      if (error instanceof RateLimitError) {
+        return jsonError(error.message, 429);
+      }
+    }
+  } catch {
+    return jsonError("Guest session unavailable.", 503);
+  }
+
   const body = (await req.json().catch(() => null)) as { description?: string } | null;
   const description = body?.description?.trim() ?? "";
   if (description.length < 10) {
     return jsonError("Describe your agent in a few more words.", 400);
+  }
+  if (description.length > MAX_DESCRIPTION_LENGTH) {
+    return jsonError("Description is too long.", 400);
   }
 
   const apiKey = await getApiKey();
@@ -111,5 +139,6 @@ export async function POST(req: NextRequest) {
     },
   });
 
+  // Guest agent creation is always free - no credit deduction.
   return NextResponse.json({ agent: toAgent(row) });
 }
