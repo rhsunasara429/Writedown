@@ -25,7 +25,7 @@
 		{
 			"binding": "DB",
 			"database_name": "agent-studio-db",
-			"database_id": "",
+			"database_id": "daaba4c2-f897-4677-926e-49c397a97823",
 			"migrations_dir": "drizzle"
 		}
 	]
