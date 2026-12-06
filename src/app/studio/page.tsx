@@ -286,8 +286,9 @@ export default function Home() {
           if (err instanceof ApiError && err.status === 401) {
             // Session missing or expired. Create a fresh one, then reload.
             await createGuestSession();
+          } else {
+            throw err;
           }
-          throw err;
         }
         const data = await loadGuestCreditBalance();
         if (!cancelled && mounted) {
