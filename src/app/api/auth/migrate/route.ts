@@ -4,7 +4,13 @@ import { agents, messages, uploads } from "@/db/schema";
 import { jsonError } from "@/lib/api";
 import { getViewer } from "@/lib/auth";
 import { z } from "zod";
-import type { Agent, ChatMessage, UploadRecord } from "@/lib/types";
+import {
+  migrateGuestWorkspace,
+  type WorkspaceMigrationAgentRow,
+  type WorkspaceMigrationMessageRow,
+  type WorkspaceMigrationStore,
+  type WorkspaceMigrationUploadRow,
+} from "@/lib/workspace/migration";
 
 const messageSchema = z.object({
   id: z.string().uuid(),
@@ -47,8 +53,21 @@ const migrateSchema = z.object({
   uploads: z.record(z.string(), uploadSchema.array()).optional(),
 });
 
-type GuestMessages = Record<string, ChatMessage[]>;
-type GuestUploads = Record<string, UploadRecord[]>;
+function createDrizzleMigrationStore(
+  db: Awaited<ReturnType<typeof getDb>>
+): WorkspaceMigrationStore {
+  return {
+    async insertAgent(row: WorkspaceMigrationAgentRow) {
+      await db.insert(agents).values(row).onConflictDoNothing();
+    },
+    async insertMessage(row: WorkspaceMigrationMessageRow) {
+      await db.insert(messages).values(row).onConflictDoNothing();
+    },
+    async insertUpload(row: WorkspaceMigrationUploadRow) {
+      await db.insert(uploads).values(row).onConflictDoNothing();
+    },
+  };
+}
 
 export async function POST(req: NextRequest) {
   const viewer = await getViewer(req);
@@ -60,91 +79,23 @@ export async function POST(req: NextRequest) {
     return jsonError(parsed.error.issues[0]?.message ?? "Invalid migration data.", 400);
   }
 
-  const { agents: guestAgents, messages: guestMessages, uploads: guestUploads } = parsed.data;
+  const { agents: guestAgents, messages: guestMessages, uploads: guestUploads } =
+    parsed.data;
   const db = await getDb();
 
   try {
-    // Use a transaction-like approach: create agents first, then messages and uploads
-    const migratedAgents: Agent[] = [];
-    const agentIdMap = new Map<string, string>(); // guestId -> newId
-
-    // Create agents for the authenticated user
-    for (const guestAgent of guestAgents) {
-      const newId = crypto.randomUUID();
-      agentIdMap.set(guestAgent.id, newId);
-
-      const row = {
-        id: newId,
+    const result = await migrateGuestWorkspace(
+      createDrizzleMigrationStore(db),
+      {
         ownerId: viewer.id,
-        name: guestAgent.name,
-        emoji: guestAgent.emoji,
-        tagline: guestAgent.tagline,
-        instructions: guestAgent.instructions,
-        skills: JSON.stringify(guestAgent.skills),
-        theme: guestAgent.theme,
-        createdAt: guestAgent.createdAt,
-      };
-      await db.insert(agents).values(row);
-      migratedAgents.push({
-        id: newId,
-        name: guestAgent.name,
-        emoji: guestAgent.emoji,
-        tagline: guestAgent.tagline,
-        instructions: guestAgent.instructions,
-        skills: guestAgent.skills,
-        theme: guestAgent.theme,
-        createdAt: guestAgent.createdAt,
-      });
-    }
-
-    // Migrate messages if provided
-    if (guestMessages) {
-      const typedGuestMessages = guestMessages as GuestMessages;
-      for (const [guestAgentId, msgs] of Object.entries(typedGuestMessages)) {
-        const newAgentId = agentIdMap.get(guestAgentId);
-        if (!newAgentId) continue; // Skip if agent wasn't migrated
-
-        const messageRows = msgs.map((msg) => ({
-          id: crypto.randomUUID(),
-          agentId: newAgentId,
-          role: msg.role,
-          content: msg.content,
-          artifacts: JSON.stringify(msg.artifacts),
-          createdAt: msg.createdAt,
-        }));
-
-        if (messageRows.length > 0) {
-          await db.insert(messages).values(messageRows);
-        }
+        agents: guestAgents,
+        messages: guestMessages,
+        uploads: guestUploads,
       }
-    }
-
-    // Migrate uploads if provided
-    if (guestUploads) {
-      const typedGuestUploads = guestUploads as GuestUploads;
-      for (const [guestAgentId, upls] of Object.entries(typedGuestUploads)) {
-        const newAgentId = agentIdMap.get(guestAgentId);
-        if (!newAgentId) continue;
-
-        const uploadRows = upls.map((upload) => ({
-          id: crypto.randomUUID(),
-          agentId: newAgentId,
-          filename: upload.filename,
-          content: upload.content ?? "",
-          createdAt: upload.createdAt,
-        }));
-
-        if (uploadRows.length > 0) {
-          await db.insert(uploads).values(uploadRows);
-        }
-      }
-    }
-
-    return NextResponse.json({ agents: migratedAgents });
-  } catch (error) {
-    return jsonError(
-      error instanceof Error ? error.message : "Migration failed.",
-      502
     );
+    return NextResponse.json({ agents: result.agents });
+  } catch (error) {
+    console.error("Guest workspace migration failed", error);
+    return jsonError("Could not save your guest work. Try again.", 502);
   }
 }

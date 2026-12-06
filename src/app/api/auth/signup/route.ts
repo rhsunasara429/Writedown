@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
+import {
+  GUEST_SESSION_COOKIE,
+  GuestConversionError,
+  clearGuestSessionCookie,
+  convertGuestToAccount,
+} from "@/lib/guest-auth";
 import {
   createSession,
   hashPassword,
@@ -34,13 +39,40 @@ export async function POST(req: NextRequest) {
   const { name, email, password } = parsed.data;
   const db = await getDb();
 
-  const [existing] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, email))
-    .limit(1);
-  if (existing) {
-    return jsonError("An account with this email already exists. Try signing in.", 409);
+  const guestToken = req.cookies.get(GUEST_SESSION_COOKIE)?.value;
+  if (guestToken) {
+    try {
+      const { user, token, expiresAt } = await convertGuestToAccount(req, db, {
+        name,
+        email,
+        passwordHash: await hashPassword(password),
+      });
+      const res = NextResponse.json(
+        { user, aiReady: await isServerKeyConfigured() },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+      setSessionCookie(res, token, expiresAt);
+      // The guest identity is consumed: stop the client from sending it.
+      clearGuestSessionCookie(res);
+      return res;
+    } catch (error) {
+      if (error instanceof GuestConversionError) {
+        if (error.code === "email_in_use") {
+          return jsonError(
+            "An account with this email already exists. Try signing in.",
+            409
+          );
+        }
+        if (error.code !== "no_guest_session") {
+          return jsonError("Account creation failed. Try again.", 500);
+        }
+        // The cookie is stale or already expired. Fall through to a normal
+        // signup; the stale guest cookie is cleared with the response.
+      } else {
+        console.error("Guest conversion failed", error);
+        return jsonError("Account creation failed. Try again.", 500);
+      }
+    }
   }
 
   const row = {
@@ -64,5 +96,6 @@ export async function POST(req: NextRequest) {
     aiReady: await isServerKeyConfigured(),
   });
   setSessionCookie(res, token, expiresAt);
+  if (guestToken) clearGuestSessionCookie(res);
   return res;
 }

@@ -89,6 +89,7 @@ export default function Home() {
 
   // Guest workspace (in-memory, cleared on refresh)
   const guestWorkspace = useGuestWorkspace();
+  const resetGuestWorkspace = guestWorkspace.reset;
 
   // Server-side agents (for authenticated users)
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -136,6 +137,8 @@ export default function Home() {
   // Migration state
   const [migrating, setMigrating] = useState(false);
   const [migrationError, setMigrationError] = useState("");
+  // Ensures a leftover guest workspace is migrated at most once per mount.
+  const workspaceMigrationRef = useRef(false);
 
   // Determine which data source to use
   // user === null means unauthenticated (guest mode)
@@ -313,13 +316,11 @@ export default function Home() {
     };
   }, [isGuest]);
 
-  // Reset sign-up prompt when the auth modal closes.
-  useEffect(() => {
-    if (!showAuth) {
-      setShowSignUpPrompt(false);
-      setRequiredCredits(null);
-    }
-  }, [showAuth]);
+  const closeAuth = useCallback(() => {
+    setShowAuth(false);
+    setShowSignUpPrompt(false);
+    setRequiredCredits(null);
+  }, []);
 
   const [showCreditsModal, setShowCreditsModal] = useState(false);
 
@@ -330,6 +331,7 @@ export default function Home() {
 
   const resetWorkspace = useCallback(() => {
     activeRequestRef.current += 1;
+    workspaceMigrationRef.current = false;
     setUser(null);
     setAgents([]);
     setActiveId(null);
@@ -348,11 +350,17 @@ export default function Home() {
     setGuestCreditsLoading(false);
     setGuestSessionExpired(false);
     setShowSignUpPrompt(false);
+    setRequiredCredits(null);
+    setShowAuth(false);
+    setAuthChecked(true);
+    setMigrating(false);
+    setMigrationError("");
+    setShowCreditsModal(false);
     setLoadingAgents(false);
     setSending(false);
     setUploading(false);
-    guestWorkspace.reset();
-  }, [guestWorkspace]);
+    resetGuestWorkspace();
+  }, [resetGuestWorkspace]);
 
   useEffect(() => {
     function onUnauthorized() {
@@ -428,22 +436,31 @@ export default function Home() {
     localStorage.setItem("studio-theme", dark ? "dark" : "light");
   }
 
-  async function handleAuthenticated(nextUser: PublicUser, nextAiReady: boolean, guestWorkspaceData?: GuestWorkspace) {
-    setUser(nextUser);
-    setAiReady(nextAiReady);
-    setActiveTab("home");
-    setActiveId(null);
-    setCreditOutcome(null);
-    setAuthChecked(true);
-    setShowSignUpPrompt(false);
+  const reloadRegisteredData = useCallback(async () => {
+    try {
+      const data = await apiFetch<{ agents: Agent[] }>("/api/agents");
+      setAgents(data.agents);
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401)) {
+        setError(messageOf(err, "Could not load your agents."));
+      }
+    }
+    try {
+      setCreditBalance(await loadCreditBalance());
+    } catch {
+      // Keep the signup response's user.credits as a fallback.
+    }
+  }, []);
 
-    // If we have guest workspace data, migrate it to the authenticated account
-    if (guestWorkspaceData && guestWorkspaceData.agents.length > 0) {
+  const migrateWorkspaceData = useCallback(
+    async (guestWorkspaceData: GuestWorkspace) => {
+      if (guestWorkspaceData.agents.length === 0) return;
       setMigrating(true);
       setMigrationError("");
       try {
         const response = await fetch("/api/auth/migrate", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             agents: guestWorkspaceData.agents,
@@ -457,24 +474,74 @@ export default function Home() {
           throw new ApiError(data.error ?? "Migration failed.", response.status);
         }
 
-        const data = await response.json();
-        // Add migrated agents to the server-side agents list
-        if (data.agents && data.agents.length > 0) {
-          setAgents((current) => [...data.agents, ...current]);
-        }
-
-        // Migration successful - clear guest workspace
-        guestWorkspace.reset();
+        // Migration is idempotent, so clearing the local copy only after a
+        // successful response never loses guest work.
+        resetGuestWorkspace();
       } catch (err) {
-        setMigrationError(err instanceof Error ? err.message : "Migration failed. Your guest work is preserved.");
-        // Don't clear guest workspace on failure - user can retry
+        setMigrationError(
+          err instanceof Error
+            ? err.message
+            : "Migration failed. Your guest work is preserved."
+        );
       } finally {
         setMigrating(false);
       }
+    },
+    [resetGuestWorkspace]
+  );
+
+  async function handleAuthenticated(nextUser: PublicUser, nextAiReady: boolean, guestWorkspaceData?: GuestWorkspace) {
+    setUser(nextUser);
+    setAiReady(nextAiReady);
+    setActiveTab("home");
+    setActiveId(null);
+    setCreditOutcome(null);
+    setAuthChecked(true);
+    setShowSignUpPrompt(false);
+    // The guest identity and its balance are gone after conversion. Never let
+    // the UI keep showing the old guest credit pill while the registered
+    // balance loads.
+    setGuestCredits(null);
+    setGuestCreditsLoading(false);
+    setGuestSessionExpired(false);
+    setCreditBalance(null);
+
+    // If we have guest workspace data, migrate it to the authenticated account.
+    if (guestWorkspaceData && guestWorkspaceData.agents.length > 0) {
+      workspaceMigrationRef.current = true;
+      await migrateWorkspaceData(guestWorkspaceData);
     }
 
-    void refreshAgents();
+    if (!nextUser.guest) {
+      // Reload both lists from the registered account after conversion so the
+      // Studio shows the server-owned agents and the final 7,500 balance,
+      // including after an interrupted migration retry.
+      await reloadRegisteredData();
+    }
   }
+
+  // If a guest signed up outside the studio (for example through the dedicated
+  // sign-in page), the server already converted the account but the browser
+  // still holds the guest workspace. Finish that migration on the next studio
+  // load. The migration is idempotent, so an interrupted earlier attempt is
+  // safe to retry.
+  useEffect(() => {
+    if (!authChecked || !user || user.guest) return;
+    if (workspaceMigrationRef.current) return;
+    const pending = guestWorkspace.workspace;
+    if (pending.agents.length === 0) return;
+    workspaceMigrationRef.current = true;
+    void (async () => {
+      await migrateWorkspaceData(pending);
+      await reloadRegisteredData();
+    })();
+  }, [
+    authChecked,
+    user,
+    guestWorkspace.workspace,
+    migrateWorkspaceData,
+    reloadRegisteredData,
+  ]);
 
   async function handleLogout() {
     try {
@@ -835,7 +902,10 @@ export default function Home() {
             onSignUp={handleAuthenticated}
             guestWorkspace={guestWorkspace.workspace}
             showAuth={showAuth}
-            setShowAuth={setShowAuth}
+            setShowAuth={(value) => {
+              if (value) setShowAuth(true);
+              else closeAuth();
+            }}
           />
         )}
 

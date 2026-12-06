@@ -78,6 +78,21 @@ export function creditsForTokens(totalTokens: number | null | undefined): number
   return Math.ceil(totalTokens / TOKENS_PER_CREDIT);
 }
 
+/**
+ * Credits needed to bring a preserved guest balance up to the registered
+ * starter allowance. Never negative, so an account is topped up to the target
+ * instead of receiving a second starter grant on top of its guest balance.
+ */
+export function starterTopUpAmount(
+  currentCredits: number,
+  targetCredits = STARTER_CREDITS
+): number {
+  const current = Number.isFinite(currentCredits)
+    ? Math.max(0, Math.floor(currentCredits))
+    : 0;
+  return Math.max(0, targetCredits - current);
+}
+
 /** Credits charged for one completed execution (0 when nothing is billable). */
 export function chargeForExecutionUsage(usage: AgentExecutionUsageLike | null): number {
   if (!usage || !usage.usageComplete) return 0;

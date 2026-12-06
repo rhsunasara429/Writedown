@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
@@ -28,10 +28,10 @@ export async function POST(req: NextRequest) {
   const [user] = await db
     .select()
     .from(users)
-    .where(eq(users.email, email))
+    .where(and(eq(users.email, email), eq(users.isGuest, 0)))
     .limit(1);
 
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+  if (!user || user.isGuest === 1 || !(await verifyPassword(password, user.passwordHash))) {
     return jsonError("Email or password is incorrect.", 401);
   }
 
