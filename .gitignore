@@ -59,3 +59,4 @@ qa-artifacts/
 # controlled usage-test artifacts
 scripts/usage/runs/
 scripts/usage/exports/
+qa-phase6/
