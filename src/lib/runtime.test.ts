@@ -8,12 +8,20 @@ vi.mock("./design", () => ({
 
 vi.mock("./search", () => ({
   webSearch: vi.fn(async () => []),
+  searchWeb: vi.fn(async () => ({
+    results: [],
+    summary: "",
+    provider: "duckduckgo",
+    usage: null,
+    failedCall: null,
+  })),
 }));
 
 import { designDeck, designReport } from "./design";
 import { GeminiRequestError, withGeminiUsage } from "./gemini";
 import { runAgent, runAgentMeasured } from "./runtime";
 import type { RunInput } from "./runtime";
+import { searchWeb } from "./search";
 
 const FIRST_MODEL = "gemini-3.5-flash-lite";
 const SECOND_MODEL = "gemini-3.1-flash-lite";
@@ -34,6 +42,17 @@ const deckFixture: DeckSpec = {
   slides: [{ layout: "bullets", title: "Why solar", bullets: ["Clean", "Cheap"] }],
 };
 
+function deckWithSlides(count: number): DeckSpec {
+  return {
+    title: "Solar Deck",
+    slides: Array.from({ length: count }, (_, index) => ({
+      layout: "bullets" as const,
+      title: `Slide ${index + 1}`,
+      bullets: ["Clean", "Cheap"],
+    })),
+  };
+}
+
 const reportFixture: ReportSpec = {
   title: "Solar Report",
   sections: [{ heading: "Introduction", paragraphs: ["Solar is growing."] }],
@@ -41,6 +60,7 @@ const reportFixture: ReportSpec = {
 
 const designDeckMock = vi.mocked(designDeck);
 const designReportMock = vi.mocked(designReport);
+const searchWebMock = vi.mocked(searchWeb);
 
 function runInput(message = "Hello"): RunInput {
   return {
@@ -98,6 +118,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   designDeckMock.mockReset();
   designReportMock.mockReset();
+  searchWebMock.mockReset();
+  searchWebMock.mockResolvedValue({
+    results: [],
+    summary: "",
+    provider: "duckduckgo",
+    usage: null,
+    failedCall: null,
+  });
 });
 
 afterEach(() => {
@@ -161,7 +189,13 @@ describe("runAgent usage aggregation", () => {
       usageAvailable: true,
       fallbackAttempts: [],
     };
-    designDeckMock.mockResolvedValue({ deck: deckFixture, usage: deckUsage });
+    designDeckMock.mockResolvedValue({
+      deck: deckFixture,
+      usages: [deckUsage],
+      failedCalls: [],
+      requestedSlides: 2,
+      countSatisfied: true,
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn()
@@ -200,6 +234,203 @@ describe("runAgent usage aggregation", () => {
     });
   });
 
+  it("derives the deck length from the student message and aggregates repair usage", async () => {
+    const deckUsage: GeminiUsage = {
+      model: "gemini-3.8-flash",
+      promptTokens: 300,
+      candidatesTokens: 200,
+      totalTokens: 500,
+      cachedTokens: 100,
+      usageAvailable: true,
+      fallbackAttempts: [],
+    };
+    const repairUsage: GeminiUsage = {
+      model: "gemini-3.8-flash",
+      promptTokens: 120,
+      candidatesTokens: 80,
+      totalTokens: 200,
+      cachedTokens: null,
+      usageAvailable: true,
+      fallbackAttempts: [],
+    };
+    designDeckMock.mockResolvedValue({
+      deck: deckWithSlides(7),
+      usages: [deckUsage, repairUsage],
+      failedCalls: [],
+      requestedSlides: 8,
+      countSatisfied: true,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn()
+        .mockResolvedValueOnce(
+          functionCallResponse(
+            "create_presentation",
+            { topic: "Solar power", slide_count: 12 },
+            chatOneUsage
+          )
+        )
+        .mockResolvedValueOnce(
+          textResponse("Your 8-slide deck is ready.", chatTwoUsage)
+        )
+    );
+
+    const result = await runAgent(
+      runInput("Make a ppt for 8 slides about solar power")
+    );
+
+    expect(designDeckMock).toHaveBeenCalledWith(
+      "test-key",
+      "Solar power",
+      "",
+      "",
+      expect.objectContaining({ targetSlides: 8 })
+    );
+    expect(result.artifacts).toHaveLength(1);
+    expect(result.usage.calls).toHaveLength(4);
+    expect(result.usage.totalTokens).toBe(745);
+    expect(result.reply).toBe("Your 8-slide deck is ready.");
+  });
+
+  it("uses the tool slide_count when the message has no number", async () => {
+    const deckUsage: GeminiUsage = {
+      model: "gemini-3.8-flash",
+      promptTokens: 300,
+      candidatesTokens: 200,
+      totalTokens: 500,
+      cachedTokens: 100,
+      usageAvailable: true,
+      fallbackAttempts: [],
+    };
+    designDeckMock.mockResolvedValue({
+      deck: deckWithSlides(5),
+      usages: [deckUsage],
+      failedCalls: [],
+      requestedSlides: 6,
+      countSatisfied: true,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn()
+        .mockResolvedValueOnce(
+          functionCallResponse(
+            "create_presentation",
+            { topic: "Solar power", slide_count: 6 },
+            chatOneUsage
+          )
+        )
+        .mockResolvedValueOnce(
+          textResponse("Your 6-slide deck is ready.", chatTwoUsage)
+        )
+    );
+
+    await runAgent(runInput("Make a deck about solar power"));
+
+    expect(designDeckMock).toHaveBeenCalledWith(
+      "test-key",
+      "Solar power",
+      "",
+      "",
+      expect.objectContaining({ targetSlides: 6 })
+    );
+  });
+
+  it("reuses a slide count the student set earlier in the conversation", async () => {
+    const deckUsage: GeminiUsage = {
+      model: "gemini-3.8-flash",
+      promptTokens: 300,
+      candidatesTokens: 200,
+      totalTokens: 500,
+      cachedTokens: 100,
+      usageAvailable: true,
+      fallbackAttempts: [],
+    };
+    designDeckMock.mockResolvedValue({
+      deck: deckWithSlides(7),
+      usages: [deckUsage],
+      failedCalls: [],
+      requestedSlides: 8,
+      countSatisfied: true,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn()
+        .mockResolvedValueOnce(
+          functionCallResponse(
+            "create_presentation",
+            { topic: "Solar power" },
+            chatOneUsage
+          )
+        )
+        .mockResolvedValueOnce(
+          textResponse("Your 8-slide deck is ready.", chatTwoUsage)
+        )
+    );
+
+    const input = runInput("Now generate it");
+    input.history = [
+      { role: "user", content: "Make a ppt for 8 slides about solar power" },
+      { role: "assistant", content: "Sure, on it." },
+    ];
+
+    await runAgent(input);
+
+    expect(designDeckMock).toHaveBeenCalledWith(
+      "test-key",
+      "Solar power",
+      "",
+      "",
+      expect.objectContaining({ targetSlides: 8 })
+    );
+  });
+
+  it("states the real slide count when the deck is short", async () => {
+    const deckUsage: GeminiUsage = {
+      model: "gemini-3.8-flash",
+      promptTokens: 300,
+      candidatesTokens: 200,
+      totalTokens: 500,
+      cachedTokens: 100,
+      usageAvailable: true,
+      fallbackAttempts: [],
+    };
+    designDeckMock.mockResolvedValue({
+      deck: deckWithSlides(4),
+      usages: [deckUsage],
+      failedCalls: [],
+      requestedSlides: 8,
+      countSatisfied: false,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn()
+        .mockResolvedValueOnce(
+          functionCallResponse(
+            "create_presentation",
+            { topic: "Solar power" },
+            chatOneUsage
+          )
+        )
+        .mockResolvedValueOnce(
+          textResponse("Your deck is ready.", chatTwoUsage)
+        )
+    );
+
+    const measurement = await runAgentMeasured(
+      runInput("Make a ppt for 8 slides about solar power")
+    );
+
+    expect(measurement.reply).toContain(
+      "the deck has 5 slides; you asked for 8."
+    );
+    expect(measurement.metrics.outputShape).toMatchObject({
+      slides: 5,
+      contentSlides: 4,
+      requestedSlides: 8,
+      countSatisfied: false,
+    });
+  });
+
   it("includes report design usage in the execution total", async () => {
     const reportUsage: GeminiUsage = {
       model: "gemini-3.7-flash",
@@ -213,6 +444,26 @@ describe("runAgent usage aggregation", () => {
     designReportMock.mockResolvedValue({
       report: reportFixture,
       usage: reportUsage,
+      usages: [reportUsage],
+      failedCalls: [],
+      requirements: {
+        targetSections: 1,
+        targetWords: 3,
+        targetReferences: 0,
+        requiredHeadings: [],
+        depth: "standard",
+        explicitSections: true,
+        explicitWords: true,
+        explicitReferences: false,
+      },
+      check: {
+        satisfied: true,
+        sections: 1,
+        words: 3,
+        references: 0,
+        missingHeadings: [],
+        issues: [],
+      },
     });
     vi.stubGlobal(
       "fetch",
@@ -551,5 +802,354 @@ describe("runAgentMeasured", () => {
       replyWords: 6,
       skills: agent.skills,
     });
+  });
+});
+
+describe("runtime requirement enforcement", () => {
+  const designUsage: GeminiUsage = {
+    model: "gemini-3.5-flash-lite",
+    promptTokens: 30,
+    candidatesTokens: 20,
+    totalTokens: 50,
+    cachedTokens: 0,
+    usageAvailable: true,
+    fallbackAttempts: [],
+  };
+
+  it("retries with a forced directive when a PPT request gets only text", async () => {
+    designDeckMock.mockResolvedValue({
+      deck: deckWithSlides(3),
+      usages: [designUsage],
+      failedCalls: [],
+      requestedSlides: 4,
+      countSatisfied: true,
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(textResponse("Here is an outline.", chatOneUsage))
+      .mockResolvedValueOnce(
+        functionCallResponse(
+          "create_presentation",
+          { topic: "Water cycle", slide_count: 4 },
+          chatOneUsage
+        )
+      )
+      .mockResolvedValueOnce(textResponse("Your deck is ready.", chatTwoUsage));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await runAgent(
+      runInput("Make a 4-slide ppt about the water cycle")
+    );
+
+    expect(result.artifacts).toHaveLength(1);
+    expect(designDeckMock).toHaveBeenCalledTimes(1);
+    const secondBody = String(
+      (fetchMock.mock.calls[1][1] as RequestInit).body
+    );
+    expect(secondBody).toContain("Runtime directive");
+  });
+
+  it("creates a report deterministically when the model still will not call the tool", async () => {
+    designReportMock.mockResolvedValue({
+      report: reportFixture,
+      usage: designUsage,
+      usages: [designUsage],
+      failedCalls: [],
+      requirements: {
+        targetSections: 1,
+        targetWords: 3,
+        targetReferences: 0,
+        requiredHeadings: [],
+        depth: "standard",
+        explicitSections: true,
+        explicitWords: true,
+        explicitReferences: false,
+      },
+      check: {
+        satisfied: true,
+        sections: 1,
+        words: 3,
+        references: 0,
+        missingHeadings: [],
+        issues: [],
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(textResponse("I can outline that.", chatOneUsage))
+        .mockResolvedValueOnce(textResponse("Here is an outline.", chatOneUsage))
+        .mockResolvedValueOnce(textResponse("Your report is ready.", chatTwoUsage))
+    );
+
+    const result = await runAgent(runInput("Write a report on solar power"));
+
+    expect(result.artifacts).toHaveLength(1);
+    expect(result.artifacts[0].kind).toBe("docx");
+    expect(designReportMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("appends only the real returned sources to a research answer", async () => {
+    searchWebMock.mockResolvedValue({
+      results: [
+        { title: "Source A", url: "https://a.example", snippet: "" },
+        { title: "Source B", url: "https://b.example", snippet: "" },
+      ],
+      summary: "Solar is growing.",
+      provider: "gemini",
+      usage: null,
+      failedCall: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          functionCallResponse("web_search", { query: "solar" }, chatOneUsage)
+        )
+        .mockResolvedValueOnce(
+          textResponse(
+            `Solar is growing (https://a.example). ${"evidence ".repeat(110)}`,
+            chatTwoUsage
+          )
+        )
+    );
+
+    const measurement = await runAgentMeasured(
+      runInput("Find 2 sources about solar")
+    );
+
+    expect(measurement.reply).toContain("Sources:");
+    expect(measurement.reply).toContain("https://b.example");
+    expect(measurement.metrics.searchResults).toBe(2);
+    expect(measurement.metrics.outputShape?.links).toBe(2);
+  });
+
+  it("appends real sources when the student did not request a count", async () => {
+    searchWebMock.mockResolvedValue({
+      results: [
+        { title: "Source A", url: "https://a.example", snippet: "" },
+        { title: "Source B", url: "https://b.example", snippet: "" },
+      ],
+      summary: "",
+      provider: "gemini",
+      usage: null,
+      failedCall: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          functionCallResponse("web_search", { query: "solar news" }, chatOneUsage)
+        )
+        .mockResolvedValueOnce(
+          textResponse("Solar adoption is rising.", chatTwoUsage)
+        )
+    );
+
+    const result = await runAgent(
+      runInput("What is the latest news on solar?")
+    );
+
+    expect(result.reply).toContain("Sources:");
+    expect(result.reply).toContain("https://a.example");
+    expect(result.reply).toContain("https://b.example");
+  });
+
+  it("removes invented URLs that search did not return", async () => {
+    searchWebMock.mockResolvedValue({
+      results: [{ title: "Source A", url: "https://a.example", snippet: "" }],
+      summary: "",
+      provider: "gemini",
+      usage: null,
+      failedCall: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          functionCallResponse("web_search", { query: "solar" }, chatOneUsage)
+        )
+        .mockResolvedValueOnce(
+          textResponse(
+            "Solar is growing (https://a.example). See also https://fake.example.",
+            chatTwoUsage
+          )
+        )
+    );
+
+    const result = await runAgent(runInput("What is the latest news on solar?"));
+
+    expect(result.reply).toContain("https://a.example");
+    expect(result.reply).not.toContain("fake.example");
+  });
+
+  it("revises a text answer that ignores an explicit bullet count", async () => {
+    const chatOnlyAgent: RunInput["agent"] = { ...agent, skills: ["chat"] };
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          textResponse("• Photosynthesis makes energy.", chatOneUsage)
+        )
+        .mockResolvedValueOnce(
+          textResponse(
+            "• Photosynthesis converts light into chemical energy.\n• It happens in chloroplasts.",
+            chatTwoUsage
+          )
+        )
+    );
+
+    const result = await runAgent({
+      ...runInput("Explain photosynthesis in 2 bullet points"),
+      agent: chatOnlyAgent,
+    });
+
+    expect(result.reply).toContain("chloroplasts");
+    expect(result.reply.match(/^•/gm)).toHaveLength(2);
+    expect(result.usage.calls).toHaveLength(2);
+  });
+
+  it("expands a research synthesis that is too thin for the requested sources", async () => {
+    searchWebMock.mockResolvedValue({
+      results: [
+        { title: "Source A", url: "https://a.example", snippet: "" },
+        { title: "Source B", url: "https://b.example", snippet: "" },
+      ],
+      summary: "",
+      provider: "gemini",
+      usage: null,
+      failedCall: null,
+    });
+    const expanded = `${"evidence ".repeat(60)}${"findings ".repeat(60)}`;
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          functionCallResponse("web_search", { query: "solar" }, chatOneUsage)
+        )
+        .mockResolvedValueOnce(textResponse("Solar is growing.", chatTwoUsage))
+        .mockResolvedValueOnce(textResponse(expanded, chatTwoUsage))
+    );
+
+    const result = await runAgent(runInput("Find 2 sources about solar"));
+
+    expect(result.reply).toContain("findings");
+    expect(result.reply).toContain("https://a.example");
+    expect(result.reply).toContain("https://b.example");
+    expect(result.usage.calls).toHaveLength(3);
+  });
+
+  it("reuses a satisfied search result instead of searching again", async () => {
+    searchWebMock.mockResolvedValue({
+      results: [
+        { title: "Source A", url: "https://a.example", snippet: "" },
+        { title: "Source B", url: "https://b.example", snippet: "" },
+      ],
+      summary: "",
+      provider: "gemini",
+      usage: null,
+      failedCall: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          functionCallResponse("web_search", { query: "solar" }, chatOneUsage)
+        )
+        .mockResolvedValueOnce(
+          functionCallResponse("web_search", { query: "solar" }, chatOneUsage)
+        )
+        .mockResolvedValueOnce(
+          textResponse(
+            `Solar is growing. ${"evidence ".repeat(110)}`,
+            chatTwoUsage
+          )
+        )
+    );
+
+    const measurement = await runAgentMeasured(
+      runInput("Find 2 sources about solar")
+    );
+
+    expect(searchWebMock).toHaveBeenCalledTimes(1);
+    expect(measurement.metrics.toolCalls).toBe(1);
+    expect(measurement.reply).toContain("Solar is growing.");
+    expect(measurement.reply).toContain("https://a.example");
+    expect(measurement.metrics.outputShape?.links).toBe(2);
+  });
+
+  it("delivers retrieved sources when the model never stops calling search", async () => {
+    searchWebMock.mockResolvedValue({
+      results: [
+        { title: "Source A", url: "https://a.example", snippet: "" },
+        { title: "Source B", url: "https://b.example", snippet: "" },
+      ],
+      summary: "",
+      provider: "gemini",
+      usage: null,
+      failedCall: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        functionCallResponse("web_search", { query: "solar" }, chatOneUsage)
+      )
+    );
+
+    const measurement = await runAgentMeasured(
+      runInput("Find 2 sources about solar")
+    );
+
+    expect(searchWebMock).toHaveBeenCalledTimes(1);
+    expect(measurement.metrics.hitStepLimit).toBe(true);
+    expect(measurement.reply).toContain("real sources");
+    expect(measurement.reply).toContain("https://a.example");
+    expect(measurement.reply).toContain("https://b.example");
+    // The model never answered, so task success stays honestly false.
+    expect(measurement.taskSuccess).toBe(false);
+  });
+
+  it("reuses a created deck instead of building it twice", async () => {
+    designDeckMock.mockResolvedValue({
+      deck: deckWithSlides(3),
+      usages: [designUsage],
+      failedCalls: [],
+      requestedSlides: 4,
+      countSatisfied: true,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          functionCallResponse(
+            "create_presentation",
+            { topic: "Water cycle", slide_count: 4 },
+            chatOneUsage
+          )
+        )
+        .mockResolvedValueOnce(
+          functionCallResponse(
+            "create_presentation",
+            { topic: "Water cycle", slide_count: 4 },
+            chatOneUsage
+          )
+        )
+        .mockResolvedValueOnce(textResponse("Your deck is ready.", chatTwoUsage))
+    );
+
+    const result = await runAgent(
+      runInput("Make a 4-slide ppt about the water cycle")
+    );
+
+    expect(designDeckMock).toHaveBeenCalledTimes(1);
+    expect(result.artifacts).toHaveLength(1);
   });
 });

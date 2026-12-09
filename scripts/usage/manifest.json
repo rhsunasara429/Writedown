@@ -40,7 +40,7 @@
       "complexity": "simple",
       "label": "PPT Builder - short deck",
       "fixture": "PPT-S",
-      "requestedScope": { "minSlides": 5 }
+      "requestedScope": { "minSlides": 4 }
     },
     {
       "id": "PPT-M",
@@ -48,7 +48,7 @@
       "complexity": "moderate",
       "label": "PPT Builder - standard class deck",
       "fixture": "PPT-M",
-      "requestedScope": { "minSlides": 8 }
+      "requestedScope": { "minSlides": 7 }
     },
     {
       "id": "PPT-L",
@@ -56,7 +56,7 @@
       "complexity": "large",
       "label": "PPT Builder - large deck with speaker notes",
       "fixture": "PPT-L",
-      "requestedScope": { "minSlides": 12 }
+      "requestedScope": { "minSlides": 11 }
     },
     {
       "id": "PPT-I",
@@ -64,7 +64,7 @@
       "complexity": "intensive",
       "label": "PPT Builder - intensive deck with uploads and history",
       "fixture": "PPT-I",
-      "requestedScope": { "minSlides": 16 }
+      "requestedScope": { "minSlides": 15 }
     },
     {
       "id": "RB-S",

@@ -179,6 +179,10 @@ export interface ExecutionOutputShape {
   slides?: number;
   /** Content slides in the deck spec, excluding the cover. */
   contentSlides?: number;
+  /** Total slide count explicitly requested by the student, including cover. */
+  requestedSlides?: number;
+  /** Whether the produced deck met the requested slide count. */
+  countSatisfied?: boolean;
   sections?: number;
   paragraphs?: number;
   /** Words in generated report artifacts. */
@@ -339,27 +343,30 @@ export const agentSpecSchema = z.object({
   theme: z.enum(THEMES).default("midnight"),
 });
 
+export const slideSchema = z.object({
+  layout: z.enum(["bullets", "stat", "quote", "section"]).default("bullets"),
+  kicker: z.string().optional(),
+  title: z.string().min(1),
+  bullets: z.array(z.string()).optional(),
+  stat: z.object({ value: z.string(), label: z.string() }).optional(),
+  quote: z.string().optional(),
+  attribution: z.string().optional(),
+  image_query: z.string().optional(),
+  notes: z.string().optional(),
+});
+
 export const deckSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().default(""),
   kicker: z.string().default(""),
   theme: z.enum(THEMES).default("midnight"),
   cover_query: z.string().default(""),
-  slides: z
-    .array(
-      z.object({
-        layout: z.enum(["bullets", "stat", "quote", "section"]).default("bullets"),
-        kicker: z.string().optional(),
-        title: z.string().min(1),
-        bullets: z.array(z.string()).optional(),
-        stat: z.object({ value: z.string(), label: z.string() }).optional(),
-        quote: z.string().optional(),
-        attribution: z.string().optional(),
-        image_query: z.string().optional(),
-        notes: z.string().optional(),
-      })
-    )
-    .min(1),
+  slides: z.array(slideSchema).min(1),
+});
+
+/** Response shape for the one repair call that tops up a short deck. */
+export const deckRepairSchema = z.object({
+  slides: z.array(slideSchema).min(1),
 });
 
 export const reportSchema = z.object({

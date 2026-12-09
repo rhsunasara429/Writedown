@@ -18,7 +18,7 @@ export default function ArtifactCard({ artifact }: { artifact: Artifact }) {
       ? artifact.report.title
       : "Study material";
   const meta = isDeck
-    ? `PowerPoint · ${artifact.deck.slides.length} slides`
+    ? `PowerPoint · ${artifact.deck.slides.length + 1} slides`
     : isReport
       ? `Word report · ${artifact.report.sections.length} sections`
       : "Ready to download";

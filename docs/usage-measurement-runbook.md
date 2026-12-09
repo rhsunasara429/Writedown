@@ -97,10 +97,26 @@ Scope evaluation is recorded separately from prompt behavior:
 - `minLinks` counts unique links in the reply.
 - `requiredSkills` is used for agent-creation scenarios.
 
-Current PPT and report prompts are intentionally unchanged. The PPT prompt asks
-for 8-9 content slides, and the report prompt asks for 6-8 sections and roughly
-1,000-1,500 words. Large and intensive requested scopes will therefore fail
-scope evaluation without a prompt change; that gap is the measurement.
+Student requirements are parsed before the chat loop and enforced by the runtime:
+
+- **PPT:** the requested total slide count (including the cover) is parsed from the
+  latest message, then requirements, then history, then the tool argument. The
+  deck is trimmed or repaired to that exact count.
+- **Report:** requested word count, section count, reference count, and required
+  headings are parsed from the message and history. The report prompt is built
+  from that contract instead of a fixed 6-8-section prompt, and one repair call
+  fixes missing sections, words, or references.
+- **Research:** requested source count and recency are parsed. Search uses Gemini
+  Google Search grounding first, then web scrapers (DuckDuckGo HTML, then Bing
+  News RSS) as fallbacks. Real returned URLs are collected, unverified URLs are
+  stripped from the reply, and a deterministic Sources list is appended.
+- **Study Assistant:** explicit bullet counts, word limits, required include
+  items, and comprehensive-depth requests are parsed. One revision call fixes a
+  reply that misses them.
+
+If the model replies with text when the message requires a file or search, the
+runtime retries once with a forced directive and then executes the required tool
+deterministically. A file request therefore cannot silently end as an outline.
 
 Other current limits that affect results:
 
@@ -249,10 +265,12 @@ archive anything needed before cleanup.
 - Live controlled runs require the separate test key, a local/staging endpoint,
   and available quota.
 - Gemini may omit usage metadata. Those rows stay `NULL` and reduce coverage.
-- Search results and web availability vary; research scenarios measure the
-  current tool behavior, not a fixed corpus.
-- Scope failures for large/intensive PPT and report scenarios are expected while
-  the current prompts and caps remain unchanged.
+- Search results and grounding availability vary. The research path records
+  provider failures and never invents URLs, so a live provider outage can still
+  reduce link counts.
+- Scope failures are product failures, not expected behavior. Large or intensive
+  reports and decks may still consume an extra repair call, which increases
+  token usage.
 - Phase 1 does not calculate cost, credits, allowances, or per-user attribution.
 
 ## Acceptance checklist

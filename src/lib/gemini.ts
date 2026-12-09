@@ -19,12 +19,26 @@ export interface GeminiContent {
   parts: GeminiPart[];
 }
 
+export interface GeminiFunctionDeclaration {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
 export interface GeminiTool {
-  functionDeclarations: {
-    name: string;
-    description: string;
-    parameters: Record<string, unknown>;
-  }[];
+  functionDeclarations?: GeminiFunctionDeclaration[];
+  /** Built-in Google Search grounding. Never combine with function calls in one request. */
+  googleSearch?: Record<string, never>;
+}
+
+export interface GeminiGroundingChunk {
+  uri: string;
+  title: string;
+}
+
+export interface GeminiGroundingMetadata {
+  webSearchQueries: string[];
+  chunks: GeminiGroundingChunk[];
 }
 
 export interface GeminiCallContext {
@@ -40,12 +54,14 @@ interface GenerateOptions extends GeminiCallContext {
   tools?: GeminiTool[];
   json?: boolean;
   temperature?: number;
+  maxOutputTokens?: number;
 }
 
 export interface GeminiGenerateResult {
   parts: GeminiPart[];
   usage: GeminiUsage;
   model: string;
+  grounding: GeminiGroundingMetadata | null;
 }
 
 export interface GeminiAttempt {
@@ -192,6 +208,7 @@ interface ModelCallResult {
   finishReason: string | null;
   blockReason: string | null;
   modelVersion: string | null;
+  grounding: GeminiGroundingMetadata | null;
 }
 
 class ModelHttpError extends Error {
@@ -404,6 +421,10 @@ async function callModel(
     candidates?: {
       content?: { parts?: GeminiPart[] };
       finishReason?: string;
+      groundingMetadata?: {
+        webSearchQueries?: unknown;
+        groundingChunks?: { web?: { uri?: unknown; title?: unknown } }[];
+      };
     }[];
     promptFeedback?: { blockReason?: string };
     usageMetadata?: UsageMetadata;
@@ -423,6 +444,29 @@ async function callModel(
   const usageAvailable =
     promptTokens !== null || candidatesTokens !== null || totalTokens !== null;
 
+  const rawGrounding = data.candidates?.[0]?.groundingMetadata;
+  const grounding: GeminiGroundingMetadata | null = rawGrounding
+    ? {
+        webSearchQueries: Array.isArray(rawGrounding.webSearchQueries)
+          ? rawGrounding.webSearchQueries.filter(
+              (query): query is string => typeof query === "string"
+            )
+          : [],
+        chunks: Array.isArray(rawGrounding.groundingChunks)
+          ? rawGrounding.groundingChunks
+              .map((chunk) => ({
+                uri:
+                  typeof chunk.web?.uri === "string" ? chunk.web.uri.trim() : "",
+                title:
+                  typeof chunk.web?.title === "string"
+                    ? chunk.web.title.trim()
+                    : "",
+              }))
+              .filter((chunk) => chunk.uri.length > 0)
+          : [],
+      }
+    : null;
+
   return {
     parts,
     promptTokens,
@@ -441,6 +485,7 @@ async function callModel(
         : null,
     modelVersion:
       typeof data.modelVersion === "string" ? data.modelVersion : null,
+    grounding,
   };
 }
 
@@ -457,6 +502,9 @@ export async function geminiGenerate(
   const generationConfig: Record<string, unknown> = {};
   if (options.json) generationConfig.responseMimeType = "application/json";
   if (options.temperature !== undefined) generationConfig.temperature = options.temperature;
+  if (options.maxOutputTokens !== undefined) {
+    generationConfig.maxOutputTokens = options.maxOutputTokens;
+  }
   if (Object.keys(generationConfig).length) {
     body.generationConfig = generationConfig;
   }
@@ -479,7 +527,7 @@ export async function geminiGenerate(
       if (!result.parts.length) {
         throw new GeminiEmptyResponseError(usage);
       }
-      return { parts: result.parts, model, usage };
+      return { parts: result.parts, model, usage, grounding: result.grounding };
     } catch (error) {
       const detail = toAttemptDetail(
         model,
