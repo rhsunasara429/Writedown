@@ -1,4 +1,23 @@
-import type { CreditOutcome } from "@/lib/credit-types";
+import type { CreditBalanceResponse, CreditOutcome } from "@/lib/credit-types";
+
+/**
+ * Applies the server-reported balance from a credit outcome to the last known
+ * balance, so displays (e.g. the navbar pill) update immediately after work
+ * even if a follow-up balance refetch fails. Returns the balance unchanged
+ * when there is no balance or the outcome carries no server balance.
+ * Estimates such as tasks-remaining are left as-is and refreshed by the
+ * caller's subsequent balance fetch.
+ */
+export function applyCreditOutcomeBalance(
+  balance: CreditBalanceResponse | null,
+  outcome: CreditOutcome | null | undefined
+): CreditBalanceResponse | null {
+  if (!balance || !outcome || outcome.balanceAfter === null || outcome.balanceAfter === undefined) {
+    return balance;
+  }
+  if (outcome.balanceAfter === balance.credits) return balance;
+  return { ...balance, credits: outcome.balanceAfter };
+}
 
 export function chargedCreditOutcome(input: {
   charged: number;

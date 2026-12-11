@@ -14,6 +14,7 @@ import type {
   CreditOutcome,
 } from "@/lib/credit-types";
 import { ApiError, apiFetch } from "@/lib/client";
+import { applyCreditOutcomeBalance } from "@/lib/credit-outcomes";
 import { extractText } from "@/lib/extract";
 import { useGuestWorkspace, type GuestWorkspace } from "@/lib/workspace/guest-store";
 import AgentSidebar, { type NavTab } from "@/components/AgentSidebar";
@@ -235,9 +236,12 @@ export default function Home() {
 
   const refreshCredits = useCallback(
     async (agentId?: string, skills?: readonly Skill[]) => {
-      if (!user) return;
       try {
-        if (user.guest) {
+        // Anonymous guests (user === null) hold a persistent guest session in
+        // a cookie, so their balance comes from the guest endpoint too. The
+        // initial-load effect creates that session; post-work refreshes must
+        // not skip guests or the navbar pill stays at the starting balance.
+        if (!user || user.guest) {
           const data = await loadGuestCreditBalance(
             skills && skills.length > 0 ? skills.join(",") : undefined
           );
@@ -251,6 +255,19 @@ export default function Home() {
       } catch {
         // Keep the last backend-confirmed balance during a transient failure.
       }
+    },
+    [user]
+  );
+
+  // Immediately reflect the server-reported balance carried by a work
+  // response so the navbar pill (and dashboard card) update as soon as a task
+  // finishes, even before/if the follow-up balance refetch lands.
+  const applyCreditOutcome = useCallback(
+    (outcome: CreditOutcome | null | undefined) => {
+      if (!outcome || outcome.balanceAfter === null || outcome.balanceAfter === undefined) return;
+      const balanceAfter = outcome.balanceAfter;
+      setCreditBalance((current) => applyCreditOutcomeBalance(current, outcome));
+      if (!user || user.guest) setGuestCredits(balanceAfter);
     },
     [user]
   );
@@ -327,8 +344,9 @@ export default function Home() {
 
   const handleOpenCredits = useCallback(() => {
     setShowCreditsModal(true);
-    void refreshCredits(activeId ?? undefined);
-  }, [activeId, refreshCredits]);
+    const skills = effectiveAgents.find((agent) => agent.id === activeId)?.skills;
+    void refreshCredits(activeId ?? undefined, skills);
+  }, [activeId, effectiveAgents, refreshCredits]);
 
   const resetWorkspace = useCallback(() => {
     activeRequestRef.current += 1;
@@ -390,8 +408,8 @@ export default function Home() {
       setMessages(agentMessages);
       setUploads(agentUploads);
       // Refresh guest credits with task cost estimates for this agent's skills.
-      const skills = effectiveAgents.find((a) => a.id === activeId)?.skills ?? [];
-      void refreshCredits(activeId ?? undefined, skills);
+      const skills = effectiveAgents.find((a) => a.id === id)?.skills ?? [];
+      void refreshCredits(id, skills);
       return;
     }
 
@@ -590,18 +608,27 @@ export default function Home() {
         });
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
-          throw new ApiError(data.error ?? "Could not create the agent.", response.status);
+          throw new ApiError(data.error ?? "Could not create the agent.", response.status, {
+            code: data.code,
+            credit: data.credit,
+          });
         }
         const data = await response.json();
         const guestAgent = data.agent;
         guestWorkspace.addAgent(guestAgent);
+        if (data.credit) {
+          applyCreditOutcome(data.credit);
+          setCreditOutcome(data.credit);
+        }
         clearActive();
         setActiveId(guestAgent.id);
         setActiveTab("home");
-        void refreshCredits();
+        await refreshCredits(undefined, guestAgent.skills);
       } else {
-        // Authenticated: create agent on server
-        const data = await apiFetch<{ agent: Agent; credit: CreditOutcome }>(
+        // Authenticated: create agent on server (creation is free; the API
+        // returns only the agent, so refresh the balance explicitly rather
+        // than relying on the active-agent effect).
+        const data = await apiFetch<{ agent: Agent }>(
           "/api/agents",
           {
             method: "POST",
@@ -609,7 +636,7 @@ export default function Home() {
           }
         );
         setAgents((current) => [data.agent, ...current]);
-        setCreditOutcome(data.credit);
+        await refreshCredits(data.agent.id);
         clearActive();
         setActiveId(data.agent.id);
         setActiveTab("home");
@@ -617,12 +644,16 @@ export default function Home() {
       setShowCreate(false);
     } catch (err) {
       if (err instanceof ApiError && err.credit) {
+        applyCreditOutcome(err.credit);
         setCreditOutcome(err.credit);
         setCreateError(err.credit.message);
       } else {
         setCreateError(messageOf(err, "Could not create the agent."));
       }
-      if (!isGuest) await refreshCredits();
+      await refreshCredits(
+        undefined,
+        !user || user.guest ? activeAgent?.skills : undefined
+      );
     } finally {
       setCreateBusy(false);
     }
@@ -729,6 +760,9 @@ export default function Home() {
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
           if (response.status === 402 && data.code === "INSUFFICIENT_CREDITS") {
+            // Sync the pill with the server's true remaining balance so the
+            // warning and the navbar agree.
+            applyCreditOutcome(data.credit);
             setShowSignUpPrompt(true);
             setShowAuth(true);
             setRequiredCredits(data.credit?.requiredCredits ?? null);
@@ -748,8 +782,11 @@ export default function Home() {
         // Update guest workspace
         guestWorkspace.setMessages(activeAgent.id, data.messages);
 
-        // Refresh guest credits after every successful AI task
-        void refreshCredits();
+        // Reflect the charged balance immediately, then refetch the full
+        // guest balance (estimates included) after every successful AI task.
+        applyCreditOutcome(data.credit);
+        setCreditOutcome(data.credit ?? null);
+        await refreshCredits(undefined, activeAgent.skills);
       } else {
         // Authenticated: use server chat API
         const data = await apiFetch<{
@@ -770,17 +807,19 @@ export default function Home() {
             createdAt: Date.now(),
           },
         ]);
+        applyCreditOutcome(data.credit);
         setCreditOutcome(data.credit);
         await refreshCredits(activeAgent.id);
       }
     } catch (err) {
       if (err instanceof ApiError && err.credit) {
+        applyCreditOutcome(err.credit);
         setCreditOutcome(err.credit);
         setError("");
       } else {
         setError(messageOf(err, "The agent failed to respond."));
       }
-      if (!isGuest) await refreshCredits(activeAgent.id);
+      await refreshCredits(activeAgent.id, activeAgent.skills);
     } finally {
       setSending(false);
     }
