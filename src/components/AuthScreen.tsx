@@ -27,17 +27,7 @@ export default function AuthScreen({
 }: Props) {
   return (
     <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[1.08fr_0.92fr]">
-      <aside className="relative hidden overflow-hidden bg-[#101018] px-12 py-10 lg:flex lg:flex-col xl:px-16">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.16]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)",
-            backgroundSize: "26px 26px",
-          }}
-        />
-        <div className="pointer-events-none absolute -top-10 -left-24 h-80 w-80 rounded-full bg-primary/35 blur-[110px]" />
-        <div className="pointer-events-none absolute -right-20 bottom-0 h-96 w-96 rounded-full bg-lime/10 blur-[130px]" />
+      <aside className="relative hidden overflow-hidden bg-[#252527] px-12 py-10 lg:flex lg:flex-col xl:px-16">
 
         <div className="relative z-10 flex h-full flex-col">
           <Brand wordmarkClassName="text-white" />
@@ -60,7 +50,7 @@ export default function AuthScreen({
             <ul className="mt-8 space-y-3.5">
               {FEATURES.map((feature) => (
                 <li key={feature} className="flex items-center gap-3 text-sm text-white/80">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-[#101018]">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-white">
                     <CheckIcon className="h-3 w-3" />
                   </span>
                   {feature}
@@ -71,7 +61,7 @@ export default function AuthScreen({
 
           <div className="mt-auto pt-10">
             <div className="animate-float-slow relative max-w-md">
-              <div className="absolute -top-3 -right-3 z-10 rounded-full border border-white/15 bg-[#17181f] px-3 py-1.5 text-[10px] font-semibold text-white/70 shadow-lg">
+              <div className="absolute -top-3 -right-3 z-10 rounded-full border border-white/15 bg-[#2a2a2c] px-3 py-1.5 text-[10px] font-semibold text-white/70 shadow-lg">
                 AI included · no API keys
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-2xl backdrop-blur">
@@ -81,10 +71,10 @@ export default function AuthScreen({
                   </div>
                 </div>
                 <div className="mt-3 flex gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-lime text-sm font-bold text-[#101018]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-lime text-sm font-bold text-white">
                     S
                   </div>
-                  <div className="flex-1 rounded-2xl rounded-tl-sm border border-white/10 bg-[#17181f] p-3">
+                  <div className="flex-1 rounded-2xl rounded-tl-sm border border-white/10 bg-[#2a2a2c] p-3">
                     <p className="text-xs leading-relaxed text-white/70">
                       Done. I used your Lecture 7 notes and kept the normalization examples.
                     </p>
@@ -98,7 +88,7 @@ export default function AuthScreen({
                         </p>
                         <p className="text-[10px] text-white/40">PPTX · speaker notes</p>
                       </div>
-                      <span className="rounded-md bg-lime px-2 py-1 text-[10px] font-bold text-[#101018]">
+                      <span className="rounded-md bg-lime px-2 py-1 text-[10px] font-bold text-white">
                         Open
                       </span>
                     </div>

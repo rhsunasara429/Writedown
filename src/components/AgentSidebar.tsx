@@ -112,7 +112,7 @@ export default function AgentSidebar({
             onCreate();
             onCloseMobile();
           }}
-          className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-14px_rgba(91,75,255,0.8)] transition hover:bg-primary-strong"
+          className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong"
         >
           <span className="flex h-5 w-5 items-center justify-center rounded-md bg-white/15">
             <PlusIcon className="h-3.5 w-3.5" />
@@ -246,7 +246,7 @@ export default function AgentSidebar({
         <div className="rounded-2xl border border-line bg-paper p-3.5">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-lime text-[#101018]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-lime text-white">
                 <SparkleIcon className="h-3.5 w-3.5" />
               </span>
               <span className="text-xs font-bold text-ink">Writedown AI</span>

@@ -32,7 +32,7 @@ const SKILLS: Skill[] = [
     icon: SlidesIcon,
     accent: "text-accent-lime",
     tile: "border-accent-lime/30 bg-accent-lime/10",
-    glow: "group-hover:shadow-[0_28px_60px_-34px_rgba(215,247,91,0.45)]",
+    glow: "",
     visual: "slides",
   },
   {
@@ -44,7 +44,7 @@ const SKILLS: Skill[] = [
     icon: ReportIcon,
     accent: "text-accent-indigo",
     tile: "border-accent-indigo/30 bg-accent-indigo/10",
-    glow: "group-hover:shadow-[0_28px_60px_-34px_rgba(124,109,255,0.45)]",
+    glow: "",
     visual: "report",
   },
   {
@@ -56,7 +56,7 @@ const SKILLS: Skill[] = [
     icon: GraduationCapIcon,
     accent: "text-sky",
     tile: "border-sky/30 bg-sky/10",
-    glow: "group-hover:shadow-[0_28px_60px_-34px_rgba(188,216,255,0.4)]",
+    glow: "",
     visual: "study",
   },
   {
@@ -68,7 +68,7 @@ const SKILLS: Skill[] = [
     icon: WebResearchIcon,
     accent: "text-accent-coral",
     tile: "border-accent-coral/30 bg-accent-coral/10",
-    glow: "group-hover:shadow-[0_28px_60px_-34px_rgba(255,122,89,0.4)]",
+    glow: "",
     visual: "research",
   },
 ] as const;
@@ -123,11 +123,11 @@ function SkillVisual({ kind, accent }: { kind: Skill["visual"]; accent: string }
       <span className="flex h-9 w-9 items-center justify-center rounded-full border border-accent-coral/30 bg-accent-coral/10">
         <span className="h-2.5 w-2.5 rounded-full bg-accent-coral" />
       </span>
-      <span className="h-px w-10 bg-gradient-to-r from-accent-coral/50 to-accent-coral/20" />
+      <span className="h-px w-10 bg-accent-coral/50" />
       <span className="flex h-9 w-9 items-center justify-center rounded-full border border-accent-coral/30 bg-accent-coral/10">
         <span className="h-2.5 w-2.5 rounded-full bg-accent-coral/70" />
       </span>
-      <span className="h-px w-10 bg-gradient-to-r from-accent-coral/20 to-accent-coral/50" />
+      <span className="h-px w-10 bg-accent-coral/50" />
       <span className="flex h-9 w-9 items-center justify-center rounded-full border border-accent-coral/30 bg-accent-coral/10">
         <span className="h-2.5 w-2.5 rounded-full bg-accent-coral/40" />
       </span>
@@ -189,11 +189,6 @@ export default function SkillsShowcase() {
       aria-labelledby="skills-heading"
       className="relative isolate overflow-hidden border-t border-night-line/40 px-4 py-24 sm:px-6 sm:py-28 lg:px-8 lg:py-32"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="landing-grid absolute inset-0 opacity-[0.12]" />
-        <div className="absolute inset-0 bg-radial-[ellipse_at_50%_-10%] from-accent-indigo/10 via-transparent to-transparent" />
-      </div>
-
       <div className="mx-auto max-w-7xl">
         <Reveal>
           <SectionHeading

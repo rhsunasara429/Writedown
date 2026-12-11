@@ -283,7 +283,7 @@ export default function ChatPanel({
               onClick={() => void submit()}
               disabled={sending || !input.trim()}
               aria-label="Send message"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-40"
             >
               {sending ? <LoaderIcon className="h-4 w-4" /> : <ArrowUpIcon className="h-4 w-4" />}
             </button>

@@ -233,7 +233,7 @@ export default function EditAgentModal({
                   })
                 }
                 disabled={busy || !valid}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {busy && <LoaderIcon className="h-4 w-4" />}
                 {busy ? "Saving…" : "Save changes"}

@@ -216,7 +216,7 @@ function AccountSection({
           <button
             type="submit"
             disabled={savingProfile}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong disabled:opacity-50"
           >
             {savingProfile && <LoaderIcon className="h-4 w-4" />}
             {savingProfile ? "Saving…" : "Save profile"}
@@ -333,12 +333,12 @@ function AppearanceSection({
               : "border-line hover:border-primary/30"
           }`}
         >
-          <div className="rounded-xl border border-[#e6e3da] bg-[#f7f6f2] p-3">
-            <div className="h-2 w-12 rounded-full bg-[#101018]/25" />
-            <div className="mt-1.5 h-2 w-20 rounded-full bg-[#101018]/10" />
+          <div className="rounded-xl border border-[#e0e0e0] bg-[#f5f5f7] p-3">
+            <div className="h-2 w-12 rounded-full bg-[#1d1d1f]/25" />
+            <div className="mt-1.5 h-2 w-20 rounded-full bg-[#1d1d1f]/10" />
             <div className="mt-3 flex gap-1.5">
-              <div className="h-8 flex-1 rounded-lg border border-[#e6e3da] bg-white" />
-              <div className="h-8 w-8 rounded-lg bg-[#5b4bff]" />
+              <div className="h-8 flex-1 rounded-lg border border-[#e0e0e0] bg-white" />
+              <div className="h-8 w-8 rounded-full bg-[#0066cc]" />
             </div>
           </div>
           <div className="mt-2.5 flex items-center justify-between px-0.5">
@@ -355,12 +355,12 @@ function AppearanceSection({
               : "border-line hover:border-primary/30"
           }`}
         >
-          <div className="rounded-xl border border-[#262733] bg-[#0b0c11] p-3">
+          <div className="rounded-xl border border-[#3d3d40] bg-[#252527] p-3">
             <div className="h-2 w-12 rounded-full bg-white/25" />
             <div className="mt-1.5 h-2 w-20 rounded-full bg-white/10" />
             <div className="mt-3 flex gap-1.5">
-              <div className="h-8 flex-1 rounded-lg border border-[#262733] bg-[#14151c]" />
-              <div className="h-8 w-8 rounded-lg bg-[#7c6dff]" />
+              <div className="h-8 flex-1 rounded-lg border border-[#3d3d40] bg-[#2a2a2c]" />
+              <div className="h-8 w-8 rounded-full bg-[#0071e3]" />
             </div>
           </div>
           <div className="mt-2.5 flex items-center justify-between px-0.5">
@@ -471,7 +471,7 @@ function DataSection({
 
       <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
             <DownloadIcon className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">

@@ -2,19 +2,27 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Apple design tokens from DESIGN.md (getdesign.md/apple/design-md), mapped
+ * onto the existing token names so components keep their class names.
+ * Legacy accent names (--lime/--coral/--sky) now carry Apple values:
+ * Action Blue, muted gray, and chip gray — a single interactive accent.
+ * --primary-soft is a blue tint of Action Blue for selected states, the one
+ * derived value the Apple palette does not name directly.
+ */
 :root {
-  --paper: #f7f6f2;
+  --paper: #f5f5f7;
   --surface: #ffffff;
-  --surface-soft: #f0eee8;
-  --ink: #101018;
-  --muted: #62636f;
-  --line: #e6e3da;
-  --primary: #5b4bff;
-  --primary-strong: #4335e8;
-  --primary-soft: #eeebff;
-  --lime: #d7f75b;
-  --coral: #ff7a59;
-  --sky: #bcd8ff;
+  --surface-soft: #fafafc;
+  --ink: #1d1d1f;
+  --muted: #6e6e73;
+  --line: #e0e0e0;
+  --primary: #0066cc;
+  --primary-strong: #0071e3;
+  --primary-soft: #eaf2fb;
+  --lime: #0066cc;
+  --coral: #7a7a7a;
+  --sky: #d2d2d7;
   --success: #0f9d6e;
   --danger: #e5484d;
   --background: var(--paper);
@@ -23,18 +31,18 @@
 }
 
 .dark {
-  --paper: #0b0c11;
-  --surface: #14151c;
-  --surface-soft: #1b1c25;
+  --paper: #252527;
+  --surface: #2a2a2c;
+  --surface-soft: #272729;
   --ink: #f5f5f7;
-  --muted: #9b9ca8;
-  --line: #262733;
-  --primary: #7c6dff;
-  --primary-strong: #6959ff;
-  --primary-soft: #211f3a;
-  --lime: #d7f75b;
-  --coral: #ff8f73;
-  --sky: #8ab4ff;
+  --muted: #cccccc;
+  --line: #3d3d40;
+  --primary: #0071e3;
+  --primary-strong: #2997ff;
+  --primary-soft: #1f3144;
+  --lime: #0071e3;
+  --coral: #98989d;
+  --sky: #d2d2d7;
   --success: #34d399;
   --danger: #ff6b6f;
   --background: var(--paper);
@@ -56,8 +64,9 @@
   --color-sky: var(--sky);
   --color-success: var(--success);
   --color-danger: var(--danger);
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+  /* SF Pro on Apple platforms (system stack resolves natively), Inter elsewhere. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), system-ui, sans-serif;
   --radius-4xl: 2rem;
 }
 
@@ -81,13 +90,23 @@ html {
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  /* Apple body type: 17px / 1.47 with tight tracking (DESIGN.md body token). */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.374px;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--lime);
-  color: #101018;
+  background: var(--primary);
+  color: #ffffff;
+}
+
+/* Apple display type sits at weight 600 (DESIGN.md typography) — keep every
+   font-display heading there regardless of font-bold utilities. */
+.font-display {
+  font-weight: 600;
 }
 
 * {
@@ -99,17 +118,13 @@ body {
   scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
 }
 
+/* Apple surfaces are flat: no dot textures, no colored chrome shadows. */
 .dot-grid {
-  background-image: radial-gradient(
-    circle at 1px 1px,
-    color-mix(in srgb, var(--ink) 8%, transparent) 1px,
-    transparent 0
-  );
-  background-size: 22px 22px;
+  background-image: none;
 }
 
 .glow-primary {
-  box-shadow: 0 24px 70px -28px color-mix(in srgb, var(--primary) 55%, transparent);
+  box-shadow: none;
 }
 
 @keyframes fade-up {
@@ -201,15 +216,20 @@ body {
    Landing (marketing) — scoped dark tokens, independent of the app theme.
    -------------------------------------------------------------------------- */
 
+/*
+ * Apple dark-tile surfaces (#252527/#2a2a2c) with the single Action Blue
+ * family: on-dark link blue for text, Action Blue for white-text fills,
+ * Focus Blue between them. Legacy accent token names are retained.
+ */
 .landing {
-  --night: #07080d;
-  --night-soft: #0f1118;
-  --night-line: #242733;
-  --night-muted: #a2a5b4;
-  --accent-lime: #d7f75b;
-  --accent-indigo: #7c6dff;
-  --accent-coral: #ff7a59;
-  --soft-white: #f4f5f9;
+  --night: #252527;
+  --night-soft: #2a2a2c;
+  --night-line: #3d3d40;
+  --night-muted: #cccccc;
+  --accent-lime: #2997ff;
+  --accent-indigo: #0066cc;
+  --accent-coral: #0071e3;
+  --soft-white: #f5f5f7;
   background: var(--night);
   color: var(--soft-white);
   color-scheme: dark;
@@ -260,14 +280,13 @@ body {
   background-size: 22px 22px;
 }
 
+/* No colored glows on chrome — elevation comes from the tile color change. */
 .landing .landing-glow {
-  box-shadow: 0 24px 120px -32px
-    color-mix(in srgb, var(--accent-indigo) 65%, transparent);
+  box-shadow: none;
 }
 
 .landing .landing-glow-lime {
-  box-shadow: 0 24px 120px -32px
-    color-mix(in srgb, var(--accent-lime) 45%, transparent);
+  box-shadow: none;
 }
 
 /* Native accordion state, independent of utility variant support. */

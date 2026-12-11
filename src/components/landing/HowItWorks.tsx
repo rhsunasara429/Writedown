@@ -48,11 +48,6 @@ export default function HowItWorks() {
       aria-labelledby="how-it-works-heading"
       className="relative isolate overflow-hidden border-t border-night-line/40 px-4 py-24 sm:px-6 sm:py-28 lg:px-8 lg:py-32"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="landing-grid absolute inset-0 opacity-[0.12]" />
-        <div className="absolute inset-0 bg-radial-[ellipse_at_50%_-10%] from-accent-indigo/10 via-transparent to-transparent" />
-      </div>
-
       <div className="mx-auto max-w-7xl">
         <Reveal>
           <SectionHeading

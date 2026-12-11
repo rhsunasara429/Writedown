@@ -68,12 +68,12 @@ export default function TopBar({
             <button
               type="button"
               onClick={onSaveStudio}
-              className="inline-flex items-center gap-2 rounded-full bg-lime px-4 py-2 text-[13px] font-semibold text-[#0b0c11] shadow-[0_2px_16px_rgba(215,247,91,0.28)] transition hover:bg-lime/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 lg:hidden"
+              className="inline-flex items-center gap-2 rounded-full bg-lime px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-lime/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 lg:hidden"
             >
               <ShieldIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               Save Studio
             </button>
-            <div className="hidden items-center gap-2.5 rounded-full border border-lime/40 bg-lime/10 py-1 pl-3.5 pr-1 shadow-[0_0_22px_rgba(215,247,91,0.12)] lg:inline-flex dark:border-lime/35 dark:bg-lime/10">
+            <div className="hidden items-center gap-2.5 rounded-full border border-lime/40 bg-lime/10 py-1 pl-3.5 pr-1 lg:inline-flex dark:border-lime/35 dark:bg-lime/10">
               <ShieldIcon className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
               <span className="whitespace-nowrap text-sm">
                 <span className="font-semibold text-ink">Guest workspace</span>
@@ -82,7 +82,7 @@ export default function TopBar({
               <button
                 type="button"
                 onClick={onSaveStudio}
-                className="group ml-1 inline-flex items-center gap-1.5 rounded-full bg-lime px-4 py-1.5 text-sm font-semibold text-[#0b0c11] shadow-[0_2px_14px_rgba(215,247,91,0.3)] transition hover:bg-lime/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2"
+                className="group ml-1 inline-flex items-center gap-1.5 rounded-full bg-lime px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-lime/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2"
               >
                 Save Studio
                 <ArrowRightIcon className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
@@ -99,7 +99,7 @@ export default function TopBar({
             className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-primary/30 hover:bg-surface-soft"
             aria-label={`You have ${credits} credits remaining. View credits.`}
           >
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-[#101018]">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-white">
               <SparkleIcon className="h-3 w-3" />
             </span>
             <span className="font-semibold text-ink">
@@ -118,7 +118,7 @@ export default function TopBar({
               aria-label="Loading your credits"
               role="status"
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-[#101018]">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-white">
                 <SparkleIcon className="h-3 w-3" />
               </span>
               <span className="h-3.5 w-10 animate-pulse rounded bg-surface-soft" />
@@ -128,7 +128,7 @@ export default function TopBar({
               className="inline-flex items-center gap-2 rounded-full border border-lime/40 bg-lime/10 px-2.5 py-1 text-[11px] font-medium text-ink dark:border-lime/35 dark:bg-lime/10"
               aria-label={`You have ${guestCredits} guest credits remaining`}
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-[#101018]">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-white">
                 <SparkleIcon className="h-3 w-3" />
               </span>
               <span className="font-semibold text-ink">

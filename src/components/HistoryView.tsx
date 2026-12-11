@@ -50,7 +50,6 @@ export default function HistoryView({
 
   return (
     <div className="dot-grid relative flex-1 overflow-y-auto">
-      <div className="pointer-events-none absolute -top-24 right-10 h-64 w-64 rounded-full bg-primary/10 blur-[100px]" />
       <div className="relative z-10 mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 lg:py-10">
         <div className="animate-fade-up flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -66,7 +65,7 @@ export default function HistoryView({
           </div>
           <button
             onClick={onCreate}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-strong"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong"
           >
             <PlusIcon className="h-4 w-4" />
             New agent
@@ -105,7 +104,7 @@ export default function HistoryView({
             </p>
             <button
               onClick={onCreate}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong"
             >
               <PlusIcon className="h-4 w-4" />
               Create an agent

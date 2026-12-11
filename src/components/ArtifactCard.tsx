@@ -61,7 +61,7 @@ export default function ArtifactCard({ artifact }: { artifact: Artifact }) {
           <button
             onClick={() => void handleDownload()}
             disabled={busy}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-strong disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-strong disabled:opacity-50"
           >
             {busy ? (
               <LoaderIcon className="h-3.5 w-3.5" />

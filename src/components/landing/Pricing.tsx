@@ -15,17 +15,13 @@ export default function Pricing() {
     <section
       id="pricing"
       aria-labelledby="pricing-heading"
-      className="relative isolate overflow-hidden border-t border-night-line/40 px-4 py-24 sm:px-6 sm:py-28 lg:px-8 lg:py-32"
+      className="relative isolate overflow-hidden bg-white px-4 py-24 sm:px-6 sm:py-28 lg:px-8 lg:py-32"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="landing-grid absolute inset-0 opacity-[0.12]" />
-        <div className="absolute inset-0 bg-radial-[ellipse_at_50%_0%] from-accent-lime/[0.07] via-transparent to-transparent" />
-      </div>
-
       <div className="mx-auto max-w-7xl">
         <Reveal>
           <SectionHeading
             id="pricing-heading"
+            tone="light"
             eyebrow="Pricing"
             title="Completely free during beta."
             description="Build and use your agents with no card, no trial timer, and no API key. If we introduce paid plans after beta, we&apos;ll announce them before anything changes."
@@ -33,12 +29,7 @@ export default function Pricing() {
         </Reveal>
 
         <Reveal delay={0.06} className="mx-auto mt-14 max-w-4xl lg:mt-20">
-          <article className="relative overflow-hidden rounded-3xl border border-accent-lime/25 bg-gradient-to-b from-accent-lime/[0.07] via-night-soft/70 to-night-soft/50 p-6 text-center shadow-[0_30px_90px_-50px_rgba(215,247,91,0.45)] sm:p-10">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-accent-lime/10 blur-3xl"
-            />
-
+          <article className="relative overflow-hidden rounded-3xl border border-accent-lime/25 bg-[#2a2a2c] p-6 text-center sm:p-10">
             <div className="relative">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-lime/30 bg-accent-lime/10 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-accent-lime">
                 Beta
@@ -69,7 +60,7 @@ export default function Pricing() {
               <div className="mt-9">
                 <Link
                   href="/studio"
-                  className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-lime px-7 py-3.5 text-sm font-semibold text-night shadow-[0_18px_50px_-22px_rgba(215,247,91,0.7)] outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:brightness-105 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:hover:translate-y-0"
+                  className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent-lime px-7 py-3.5 text-sm font-semibold text-night outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:brightness-105 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:hover:translate-y-0"
                 >
                   Build your first agent
                   <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />

@@ -57,7 +57,7 @@ const QUICK_ACTIONS = [
     label: "Study a topic",
     description: "Get explanations and review from your material.",
     icon: NotesIcon,
-    tone: "bg-lime text-[#101018]",
+    tone: "bg-lime text-white",
     prompt:
       "An agent that explains concepts from my notes, breaks down difficult topics, and helps me revise.",
   },
@@ -141,8 +141,6 @@ export default function Dashboard({
 
   return (
     <div className="dot-grid relative flex-1 overflow-y-auto">
-      <div className="pointer-events-none absolute -top-20 right-0 h-72 w-72 rounded-full bg-primary/10 blur-[100px]" />
-      <div className="pointer-events-none absolute top-64 -left-20 h-72 w-72 rounded-full bg-lime/15 blur-[110px]" />
 
       <div className="relative z-10 mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 lg:py-12">
         <div className="animate-fade-up flex flex-wrap items-end justify-between gap-4">
@@ -178,7 +176,7 @@ export default function Dashboard({
 
         <div className="animate-fade-up mt-7 rounded-3xl border border-line bg-surface p-2.5 shadow-[0_28px_70px_-42px_rgba(16,16,24,0.5)] focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/10">
           <div className="flex gap-3 p-3">
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
               <SparkleIcon className="h-4 w-4" />
             </span>
             <textarea
@@ -212,7 +210,7 @@ export default function Dashboard({
             <button
               onClick={() => void submit()}
               disabled={busy || prompt.trim().length < 10}
-              className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+              className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
             >
               {busy ? "Designing…" : "Build agent"}
               <ArrowRightIcon className="h-4 w-4" />
@@ -337,7 +335,7 @@ export default function Dashboard({
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-soft text-lg">
                       {template.emoji}
                     </span>
-                    <span className="rounded-full bg-lime px-2 py-0.5 text-[9px] font-bold tracking-[0.1em] text-[#101018] uppercase">
+                    <span className="rounded-full bg-lime px-2 py-0.5 text-[9px] font-bold tracking-[0.1em] text-white uppercase">
                       Template
                     </span>
                   </div>

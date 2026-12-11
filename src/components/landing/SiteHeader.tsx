@@ -128,8 +128,8 @@ export default function SiteHeader() {
   const headerBase =
     "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ease-out";
   const headerScrolled = scrolled
-    ? "bg-night/90 backdrop-blur-xl border-b border-night-line/80 shadow-[0_1px_0_0_rgba(255,255,255,0.04)]"
-    : "bg-night/60 backdrop-blur-md border-b border-night-line/40";
+    ? "bg-black/90 backdrop-blur-xl border-b border-night-line/80 shadow-[0_1px_0_0_rgba(255,255,255,0.04)]"
+    : "bg-black/60 backdrop-blur-md border-b border-night-line/40";
 
   return (
     <>
@@ -185,7 +185,7 @@ export default function SiteHeader() {
             </Link>
             <Link
               href="/studio"
-              className="inline-flex min-h-10 items-center rounded-lg bg-accent-lime px-4 py-2 text-sm font-semibold text-night outline-none transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-lime focus-visible:ring-offset-night"
+              className="inline-flex min-h-10 items-center rounded-full bg-accent-lime px-4 py-2 text-sm font-semibold text-night outline-none transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-lime focus-visible:ring-offset-night"
             >
               Build an agent
             </Link>

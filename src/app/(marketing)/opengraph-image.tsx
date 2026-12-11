@@ -11,24 +11,24 @@ export default function Image() {
         style={{
           width: "100%",
           height: "100%",
-          background: "#0b0c11",
+          background: "#252527",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           padding: "4rem",
           fontFamily: "system-ui, -apple-system, sans-serif",
-          color: "#f4f5f9",
+          color: "#f5f5f7",
           boxSizing: "border-box",
         }}
       >
-        {/* Logo mark - lime W with coral dot on dark rounded square */}
+        {/* Logo mark - blue W with focus-blue dot on dark tile rounded square */}
         <div
           style={{
             width: "120px",
             height: "120px",
             borderRadius: "24px",
-            background: "#101018",
+            background: "#2a2a2c",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -44,13 +44,13 @@ export default function Image() {
           >
             <path
               d="M9 13.5 14.3 27l5.7-10 5.7 10L31 13.5"
-              stroke="#d7f75b"
+              stroke="#2997ff"
               strokeWidth="3.2"
               strokeLinecap="round"
               strokeLinejoin="round"
               fill="none"
             />
-            <circle cx="31" cy="10" r="2.2" fill="#ff7a59" />
+            <circle cx="31" cy="10" r="2.2" fill="#0071e3" />
           </svg>
         </div>
 
@@ -73,8 +73,7 @@ export default function Image() {
             style={{
               fontSize: "56px",
               fontWeight: 700,
-              color: "#d7f75b",
-              textShadow: "0 0 40px rgba(215,247,91,0.4)",
+              color: "#2997ff",
               marginBottom: "0.2em",
             }}
           >
@@ -95,27 +94,27 @@ export default function Image() {
         >
           <Chip
             label="PPT Builder"
-            color="#d7f75b"
-            bg="#101018"
-            borderColor="#d7f75b"
+            color="#2997ff"
+            bg="#2a2a2c"
+            borderColor="#2997ff"
           />
           <Chip
             label="Report Builder"
-            color="#7c6dff"
-            bg="#101018"
-            borderColor="#7c6dff"
+            color="#0071e3"
+            bg="#2a2a2c"
+            borderColor="#0071e3"
           />
           <Chip
             label="Study Assistant"
-            color="#bcd8ff"
-            bg="#101018"
-            borderColor="#bcd8ff"
+            color="#cccccc"
+            bg="#2a2a2c"
+            borderColor="#cccccc"
           />
           <Chip
             label="Research Assistant"
-            color="#ff7a59"
-            bg="#101018"
-            borderColor="#ff7a59"
+            color="#f5f5f7"
+            bg="#2a2a2c"
+            borderColor="#f5f5f7"
           />
         </div>
 
@@ -125,7 +124,7 @@ export default function Image() {
             fontSize: "24px",
             fontWeight: 700,
             letterSpacing: "-0.03em",
-            color: "#f4f5f9",
+            color: "#f5f5f7",
             opacity: 0.9,
           }}
         >

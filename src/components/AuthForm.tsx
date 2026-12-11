@@ -21,12 +21,15 @@ interface AuthFormProps {
   onAuthenticated: (user: PublicUser, aiReady: boolean) => void;
   initialMode?: "signup" | "signin";
   onClose?: () => void;
+  /** Render without the outer card chrome when embedded in another surface (e.g. a modal). */
+  bare?: boolean;
 }
 
 export default function AuthForm({
   onAuthenticated,
   initialMode,
   onClose,
+  bare = false,
 }: AuthFormProps) {
   const [mode, setMode] = useState<"signup" | "signin">(initialMode ?? "signup");
   const [name, setName] = useState("");
@@ -68,7 +71,13 @@ export default function AuthForm({
   }
 
   return (
-    <div className="rounded-3xl border border-line bg-surface p-6 shadow-[0_24px_60px_-40px_rgba(16,16,24,0.35)] sm:p-8">
+    <div
+      className={
+        bare
+          ? undefined
+          : "rounded-3xl border border-line bg-surface p-6 shadow-[0_24px_60px_-40px_rgba(16,16,24,0.35)] sm:p-8"
+      }
+    >
       <div className="flex items-center justify-between mb-6">
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-soft p-1">
           <button
@@ -206,7 +215,7 @@ export default function AuthForm({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? (
             <>

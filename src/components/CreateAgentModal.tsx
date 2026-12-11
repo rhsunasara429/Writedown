@@ -131,7 +131,7 @@ export default function CreateAgentModal({
           <button
             onClick={() => void onCreate(description)}
             disabled={busy || description.trim().length < 10}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-45"
           >
             {busy ? (
               <>

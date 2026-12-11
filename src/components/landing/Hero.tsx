@@ -26,13 +26,6 @@ export default function Hero() {
       aria-labelledby="hero-heading"
       className="relative isolate overflow-hidden px-4 pb-20 pt-16 sm:px-6 sm:pt-20 lg:px-8 lg:pb-28 lg:pt-24"
     >
-      {/* ── Backdrop ─────────────────────────────────────────────────────── */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="landing-grid absolute inset-0 opacity-[0.14] [mask-image:radial-gradient(ellipse_at_50%_0%,black,transparent_72%)]" />
-        <div className="absolute left-1/2 top-[-16rem] h-[480px] w-[min(1000px,110%)] -translate-x-1/2 rounded-full bg-accent-indigo/12 blur-[140px]" />
-        <div className="absolute left-1/2 top-16 h-[280px] w-[520px] max-w-full -translate-x-1/2 rounded-full bg-accent-lime/[0.07] blur-[120px]" />
-      </div>
-
       <div className="mx-auto max-w-7xl">
         {/* ── Headline ───────────────────────────────────────────────────── */}
         <div className="mx-auto max-w-4xl text-center">
@@ -49,7 +42,7 @@ export default function Hero() {
             className="mt-7 font-display text-[clamp(2.6rem,9vw,4rem)] font-bold leading-[0.98] tracking-[-0.045em] text-soft-white sm:text-[clamp(3.5rem,7.5vw,5rem)] lg:text-[clamp(4rem,6vw,5.75rem)]"
           >
             <span className="block">Your academic work.</span>
-            <span className="block text-accent-lime [text-shadow:0_0_60px_rgba(215,247,91,0.22)]">
+            <span className="block text-accent-lime">
               Your AI agents.
             </span>
           </h1>
@@ -61,14 +54,14 @@ export default function Hero() {
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <Link
               href="/studio"
-              className="group inline-flex min-h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-accent-lime px-7 py-3.5 text-sm font-semibold text-night shadow-[0_18px_50px_-22px_rgba(215,247,91,0.75)] outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:brightness-105 hover:shadow-[0_26px_70px_-20px_rgba(215,247,91,0.6)] focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:transition-colors motion-reduce:hover:translate-y-0"
+              className="group inline-flex min-h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-accent-lime px-7 py-3.5 text-sm font-semibold text-night outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:brightness-105 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:transition-colors motion-reduce:hover:translate-y-0"
             >
               Build your first agent
               <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
             <a
               href="#how-it-works"
-              className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl border border-night-line bg-night-soft/40 px-7 py-3.5 text-sm font-medium text-soft-white outline-none backdrop-blur transition-colors hover:border-night-muted hover:bg-night-soft/70 hover:text-accent-lime focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night"
+              className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-full border border-night-line bg-night-soft/40 px-7 py-3.5 text-sm font-medium text-soft-white outline-none backdrop-blur transition-colors hover:border-night-muted hover:bg-night-soft/70 hover:text-accent-lime focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night"
             >
               See how it works
             </a>
@@ -91,11 +84,7 @@ export default function Hero() {
 
         {/* ── Agent preview ──────────────────────────────────────────────── */}
         <div className="relative mx-auto mt-14 max-w-4xl sm:mt-18">
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-10 -bottom-8 top-10 -z-10 rounded-[2rem] bg-accent-indigo/15 blur-[80px]"
-          />
-          <div className="rounded-2xl border border-night-line bg-night-soft/60 p-4 shadow-2xl backdrop-blur-sm sm:p-6">
+          <div className="rounded-2xl border border-night-line bg-night-soft/60 p-4 backdrop-blur-sm sm:p-6">
             <div className="flex items-center gap-3 border-b border-night-line/60 pb-4">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-night-soft text-xl">
                 📊
