@@ -22,11 +22,10 @@ export const metadata: Metadata = {
   title: "Writedown — Build your own AI agents for academic tasks",
   description:
     "Build reusable AI agents for presentations, reports, study, and research. Completely free during beta.",
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
-  },
+  // Icons come from the app/ file conventions (icon.svg, apple-icon.png,
+  // favicon.ico) — Next serves them at content-hashed URLs, so a new icon
+  // busts the browser cache automatically. Do not re-add manual `icons`
+  // here: stable URLs like /favicon.svg get cached with the old artwork.
 };
 
 export const viewport: Viewport = {
