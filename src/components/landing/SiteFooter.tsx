@@ -39,7 +39,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
   if (!isLink(link)) {
     return (
       <li>
-        <span className="text-sm text-[#6e6e73]">
+        <span className="text-sm text-muted">
           {link.label}{" "}
           <span className="text-xs">(coming soon)</span>
         </span>
@@ -49,7 +49,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
 
   const isAnchor = link.href.startsWith("#");
   const baseClass =
-    "inline-flex min-h-10 min-w-10 items-center px-2 -mx-2 text-sm text-[#6e6e73] outline-none transition-colors hover:text-[#1d1d1f] focus-visible:rounded focus-visible:ring-2 focus-visible:ring-[#0066cc]";
+    "inline-flex min-h-10 min-w-10 items-center px-2 -mx-2 text-sm text-muted outline-none transition-colors hover:text-ink focus-visible:rounded focus-visible:ring-2 focus-visible:ring-primary";
 
   if (isAnchor) {
     return (
@@ -83,7 +83,7 @@ export default function SiteFooter() {
 
   return (
     <footer
-      className="bg-[#f5f5f7]"
+      className="border-t border-hairline bg-canvas"
       aria-label="Site footer"
     >
       {/* Top grid */}
@@ -93,15 +93,15 @@ export default function SiteFooter() {
           <div className="col-span-2 md:col-span-1">
             <Link
               href="/"
-              className="inline-flex min-h-10 items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc]"
+              className="inline-flex min-h-10 items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Writedown — go to homepage"
             >
               <Brand
                 markClassName="h-8 w-8"
-                wordmarkClassName="text-[#1d1d1f]"
+                wordmarkClassName="text-ink"
               />
             </Link>
-            <p className="mt-4 max-w-[24ch] text-sm leading-relaxed text-[#6e6e73]">
+            <p className="mt-4 max-w-[24ch] text-sm leading-relaxed text-muted">
               Build your own AI agents for academic work. Completely free during beta.
             </p>
 
@@ -109,7 +109,7 @@ export default function SiteFooter() {
             {contactEmail && (
               <a
                 href={`mailto:${contactEmail}`}
-                className="mt-5 inline-flex min-h-10 items-center gap-2 text-sm text-[#6e6e73] outline-none transition-colors hover:text-[#1d1d1f] focus-visible:rounded focus-visible:ring-2 focus-visible:ring-[#0066cc]"
+                className="mt-5 inline-flex min-h-10 items-center gap-2 text-sm text-muted outline-none transition-colors hover:text-ink focus-visible:rounded focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <MailIcon className="h-4 w-4 shrink-0" />
                 {contactEmail}
@@ -120,7 +120,7 @@ export default function SiteFooter() {
           {/* Nav columns */}
           {COLUMNS.map(({ heading, links }) => (
             <div key={heading}>
-              <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-[#333333]">
+              <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-primary">
                 {heading}
               </h3>
               <ul className="space-y-3" role="list">
@@ -133,19 +133,19 @@ export default function SiteFooter() {
 
           {/* Legal / Contact column */}
           <div>
-            <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-[#333333]">
+            <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-primary">
               Legal
             </h3>
             <ul className="space-y-3" role="list">
               {/* Privacy & Terms — pages don't exist yet, shown as coming soon */}
               <li>
-                <span className="text-sm text-[#6e6e73]">
+                <span className="text-sm text-muted">
                   Privacy policy{" "}
                   <span className="text-xs">(coming soon)</span>
                 </span>
               </li>
               <li>
-                <span className="text-sm text-[#6e6e73]">
+                <span className="text-sm text-muted">
                   Terms of service{" "}
                   <span className="text-xs">(coming soon)</span>
                 </span>
@@ -156,13 +156,13 @@ export default function SiteFooter() {
       </div>
 
       {/* Bottom row */}
-      <div className="border-t border-[#e0e0e0]">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-[#6e6e73] sm:flex-row sm:px-6 lg:px-8">
+      <div className="border-t border-hairline">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-muted sm:flex-row sm:px-6 lg:px-8">
           <p>
             &copy; {new Date().getFullYear()} Writedown. All rights reserved.
           </p>
           <p className="flex items-center gap-1.5">
-            <GraduationCapIcon className="h-4 w-4 text-[#0066cc]" />
+            <GraduationCapIcon className="h-4 w-4 text-primary" />
             Built for students, by people who survived finals.
           </p>
         </div>

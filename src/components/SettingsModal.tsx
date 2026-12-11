@@ -333,12 +333,12 @@ function AppearanceSection({
               : "border-line hover:border-primary/30"
           }`}
         >
-          <div className="rounded-xl border border-[#e0e0e0] bg-[#f5f5f7] p-3">
-            <div className="h-2 w-12 rounded-full bg-[#1d1d1f]/25" />
-            <div className="mt-1.5 h-2 w-20 rounded-full bg-[#1d1d1f]/10" />
+          <div className="rounded-xl border border-hairline bg-canvas p-3">
+            <div className="h-2 w-12 rounded-full bg-primary-active/25" />
+            <div className="mt-1.5 h-2 w-20 rounded-full bg-primary-active/10" />
             <div className="mt-3 flex gap-1.5">
-              <div className="h-8 flex-1 rounded-lg border border-[#e0e0e0] bg-white" />
-              <div className="h-8 w-8 rounded-full bg-[#0066cc]" />
+              <div className="h-8 flex-1 rounded-lg border border-hairline bg-surface-card" />
+              <div className="h-8 w-8 rounded-full bg-primary-active" />
             </div>
           </div>
           <div className="mt-2.5 flex items-center justify-between px-0.5">
@@ -355,12 +355,12 @@ function AppearanceSection({
               : "border-line hover:border-primary/30"
           }`}
         >
-          <div className="rounded-xl border border-[#3d3d40] bg-[#252527] p-3">
+          <div className="rounded-xl border border-hairline-strong bg-surface-dark p-3">
             <div className="h-2 w-12 rounded-full bg-white/25" />
             <div className="mt-1.5 h-2 w-20 rounded-full bg-white/10" />
             <div className="mt-3 flex gap-1.5">
-              <div className="h-8 flex-1 rounded-lg border border-[#3d3d40] bg-[#2a2a2c]" />
-              <div className="h-8 w-8 rounded-full bg-[#0071e3]" />
+              <div className="h-8 flex-1 rounded-lg border border-hairline-strong bg-surface-dark-elevated" />
+              <div className="h-8 w-8 rounded-full bg-on-dark" />
             </div>
           </div>
           <div className="mt-2.5 flex items-center justify-between px-0.5">

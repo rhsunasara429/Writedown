@@ -7,3 +7,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Design system
+- Follow DESIGN.md at the repository root for all UI work: layout, color, type, spacing and components.
+- Use its tokens through the exported theme (Tailwind classes or CSS variables). Never hard-code hex, px or font values.
+- Before finishing UI work, check the result against DESIGN.md.

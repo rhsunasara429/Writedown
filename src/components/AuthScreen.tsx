@@ -27,14 +27,14 @@ export default function AuthScreen({
 }: Props) {
   return (
     <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[1.08fr_0.92fr]">
-      <aside className="relative hidden overflow-hidden bg-[#252527] px-12 py-10 lg:flex lg:flex-col xl:px-16">
+      <aside className="relative hidden overflow-hidden bg-surface-dark px-12 py-10 lg:flex lg:flex-col xl:px-16">
 
         <div className="relative z-10 flex h-full flex-col">
           <Brand wordmarkClassName="text-white" />
 
           <div className="mt-14 max-w-xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold tracking-[0.18em] text-white/70 uppercase">
-              <SparkleIcon className="h-3.5 w-3.5 text-lime" />
+              <SparkleIcon className="h-3.5 w-3.5 text-on-dark-soft" />
               Academic agent builder
             </div>
             <h1 className="mt-6 font-display text-[2.9rem] leading-[1.04] font-bold tracking-[-0.04em] text-white xl:text-[3.35rem]">
@@ -61,7 +61,7 @@ export default function AuthScreen({
 
           <div className="mt-auto pt-10">
             <div className="animate-float-slow relative max-w-md">
-              <div className="absolute -top-3 -right-3 z-10 rounded-full border border-white/15 bg-[#2a2a2c] px-3 py-1.5 text-[10px] font-semibold text-white/70 shadow-lg">
+              <div className="absolute -top-3 -right-3 z-10 rounded-full border border-white/15 bg-surface-dark-elevated px-3 py-1.5 text-[10px] font-semibold text-white/70 shadow-lg">
                 AI included · no API keys
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-2xl backdrop-blur">
@@ -74,12 +74,12 @@ export default function AuthScreen({
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-lime text-sm font-bold text-white">
                     S
                   </div>
-                  <div className="flex-1 rounded-2xl rounded-tl-sm border border-white/10 bg-[#2a2a2c] p-3">
+                  <div className="flex-1 rounded-2xl rounded-tl-sm border border-white/10 bg-surface-dark-elevated p-3">
                     <p className="text-xs leading-relaxed text-white/70">
                       Done. I used your Lecture 7 notes and kept the normalization examples.
                     </p>
                     <div className="mt-2.5 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 p-2.5">
-                      <div className="flex h-8 w-10 items-center justify-center rounded-md bg-coral/15 text-[9px] font-bold text-coral">
+                      <div className="flex h-8 w-10 items-center justify-center rounded-md bg-white/10 text-[9px] font-bold text-on-dark-soft">
                         PPTX
                       </div>
                       <div className="min-w-0 flex-1">

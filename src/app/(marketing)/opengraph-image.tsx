@@ -11,24 +11,24 @@ export default function Image() {
         style={{
           width: "100%",
           height: "100%",
-          background: "#252527",
+          background: "#f5f5f5",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           padding: "4rem",
           fontFamily: "system-ui, -apple-system, sans-serif",
-          color: "#f5f5f7",
+          color: "#0c0a09",
           boxSizing: "border-box",
         }}
       >
-        {/* Logo mark - blue W with focus-blue dot on dark tile rounded square */}
+        {/* Logo mark - on-dark W with gradient-sky dot on a surface-dark tile */}
         <div
           style={{
             width: "120px",
             height: "120px",
             borderRadius: "24px",
-            background: "#2a2a2c",
+            background: "#0c0a09",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -44,13 +44,13 @@ export default function Image() {
           >
             <path
               d="M9 13.5 14.3 27l5.7-10 5.7 10L31 13.5"
-              stroke="#2997ff"
+              stroke="#f5f5f5"
               strokeWidth="3.2"
               strokeLinecap="round"
               strokeLinejoin="round"
               fill="none"
             />
-            <circle cx="31" cy="10" r="2.2" fill="#0071e3" />
+            <circle cx="31" cy="10" r="2.2" fill="#a8c8e8" />
           </svg>
         </div>
 
@@ -66,20 +66,20 @@ export default function Image() {
             lineHeight: "1.1",
           }}
         >
-          <div style={{ fontSize: "56px", fontWeight: 700, marginBottom: "0.2em" }}>
+          <div style={{ fontSize: "56px", fontWeight: 300, marginBottom: "0.2em" }}>
             Build your own
           </div>
           <div
             style={{
               fontSize: "56px",
-              fontWeight: 700,
-              color: "#2997ff",
+              fontWeight: 300,
+              color: "#777169",
               marginBottom: "0.2em",
             }}
           >
             AI agents.
           </div>
-          <div style={{ fontSize: "56px", fontWeight: 700 }}>Academic work, handled.</div>
+          <div style={{ fontSize: "56px", fontWeight: 300 }}>Academic work, handled.</div>
         </div>
 
         {/* Skill chips */}
@@ -94,27 +94,27 @@ export default function Image() {
         >
           <Chip
             label="PPT Builder"
-            color="#2997ff"
-            bg="#2a2a2c"
-            borderColor="#2997ff"
+            color="#0c0a09"
+            bg="#f0efed"
+            borderColor="#d6d3d1"
           />
           <Chip
             label="Report Builder"
-            color="#0071e3"
-            bg="#2a2a2c"
-            borderColor="#0071e3"
+            color="#0c0a09"
+            bg="#f0efed"
+            borderColor="#d6d3d1"
           />
           <Chip
             label="Study Assistant"
-            color="#cccccc"
-            bg="#2a2a2c"
-            borderColor="#cccccc"
+            color="#0c0a09"
+            bg="#f0efed"
+            borderColor="#d6d3d1"
           />
           <Chip
             label="Research Assistant"
-            color="#f5f5f7"
-            bg="#2a2a2c"
-            borderColor="#f5f5f7"
+            color="#0c0a09"
+            bg="#f0efed"
+            borderColor="#d6d3d1"
           />
         </div>
 
@@ -122,9 +122,9 @@ export default function Image() {
         <div
           style={{
             fontSize: "24px",
-            fontWeight: 700,
+            fontWeight: 600,
             letterSpacing: "-0.03em",
-            color: "#f5f5f7",
+            color: "#0c0a09",
             opacity: 0.9,
           }}
         >
@@ -157,7 +157,7 @@ function Chip({
         justifyContent: "center",
         background: bg,
         border: `2px solid ${borderColor}`,
-        borderRadius: "12px",
+        borderRadius: "9999px",
         padding: "0.75rem 1.5rem",
       fontSize: "18px",
       fontWeight: 600,

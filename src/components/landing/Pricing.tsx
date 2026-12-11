@@ -15,7 +15,7 @@ export default function Pricing() {
     <section
       id="pricing"
       aria-labelledby="pricing-heading"
-      className="relative isolate overflow-hidden bg-white px-4 py-24 sm:px-6 sm:py-28 lg:px-8 lg:py-32"
+      className="relative isolate overflow-hidden bg-surface-card px-4 py-24 sm:px-6 sm:py-28 lg:px-8 lg:py-32"
     >
       <div className="mx-auto max-w-7xl">
         <Reveal>
@@ -29,18 +29,23 @@ export default function Pricing() {
         </Reveal>
 
         <Reveal delay={0.06} className="mx-auto mt-14 max-w-4xl lg:mt-20">
-          <article className="relative overflow-hidden rounded-3xl border border-accent-lime/25 bg-[#2a2a2c] p-6 text-center sm:p-10">
+          {/* pricing-tier-featured: surface-dark inversion with on-dark text */}
+          <article className="relative overflow-hidden rounded-xl border border-hairline-strong bg-surface-dark p-6 text-center text-on-dark sm:p-10">
+            <div
+              aria-hidden="true"
+              className="landing-orb orb-lavender -left-24 -top-24 h-64 w-64 opacity-50"
+            />
             <div className="relative">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-lime/30 bg-accent-lime/10 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-accent-lime">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-on-dark">
                 Beta
               </span>
 
               <p className="mt-7 flex items-baseline justify-center gap-2.5">
                 <span className="sr-only">Price:</span>
-                <span className="font-display text-6xl font-bold leading-none tracking-tight text-soft-white sm:text-7xl">
-                  $0
+                <span className="font-display text-6xl font-light leading-none tracking-tight text-on-dark sm:text-7xl">
+                  ₹0
                 </span>
-                <span className="text-sm text-night-muted">
+                <span className="text-sm text-on-dark-soft">
                   during beta
                 </span>
               </p>
@@ -49,9 +54,9 @@ export default function Pricing() {
                 {INCLUDED.map((item) => (
                   <li
                     key={item}
-                    className="inline-flex items-center gap-2 rounded-full border border-night-line/70 bg-night/50 px-3.5 py-1.5 text-xs font-medium text-soft-white/90"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-on-dark/90"
                   >
-                    <CheckIcon className="h-3.5 w-3.5 shrink-0 text-accent-lime" />
+                    <CheckIcon className="h-3.5 w-3.5 shrink-0 text-on-dark-soft" />
                     {item}
                   </li>
                 ))}
@@ -60,14 +65,14 @@ export default function Pricing() {
               <div className="mt-9">
                 <Link
                   href="/studio"
-                  className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent-lime px-7 py-3.5 text-sm font-semibold text-night outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:brightness-105 focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-night motion-reduce:hover:translate-y-0"
+                  className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-on-dark px-7 py-3.5 text-sm font-semibold text-surface-dark outline-none transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-hairline focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-surface-dark motion-reduce:hover:translate-y-0"
                 >
                   Build your first agent
                   <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </div>
 
-              <p className="mx-auto mt-7 max-w-md text-xs leading-relaxed text-night-muted">
+              <p className="mx-auto mt-7 max-w-md text-xs leading-relaxed text-on-dark-soft">
                 Beta pricing is temporary. No charge today; we&apos;ll give notice before any change.
               </p>
             </div>

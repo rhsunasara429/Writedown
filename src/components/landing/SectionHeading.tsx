@@ -42,11 +42,11 @@ export default function SectionHeading({
   const descAlignClass = align === "left" ? "" : "mx-auto";
   const eyebrowClass =
     tone === "light"
-      ? "border-[#0066cc]/30 bg-[#0066cc]/10 text-[#0066cc]"
-      : "border-accent-lime/30 bg-accent-lime/10 text-accent-lime";
-  const titleClass = tone === "light" ? "text-[#1d1d1f]" : "text-soft-white";
+      ? "border-hairline-strong bg-surface-strong text-ink"
+      : "border-hairline bg-surface-strong text-ink";
+  const titleClass = tone === "light" ? "text-ink" : "text-soft-white";
   const descClass =
-    tone === "light" ? "text-[#6e6e73]" : "text-night-muted";
+    tone === "light" ? "text-body" : "text-night-muted";
 
   return (
     <div className={`${alignClass} ${className}`}>
@@ -58,7 +58,7 @@ export default function SectionHeading({
 
       <h2
         id={id}
-        className={`text-balance font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15] ${titleClass}`}
+        className={`text-balance font-display text-3xl font-light leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15] ${titleClass}`}
       >
         {title}
       </h2>

@@ -1,52 +1,64 @@
 @import "tailwindcss";
+@import "./design-tokens.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Apple design tokens from DESIGN.md (getdesign.md/apple/design-md), mapped
- * onto the existing token names so components keep their class names.
- * Legacy accent names (--lime/--coral/--sky) now carry Apple values:
- * Action Blue, muted gray, and chip gray — a single interactive accent.
- * --primary-soft is a blue tint of Action Blue for selected states, the one
- * derived value the Apple palette does not name directly.
+ * ElevenLabs design tokens from DESIGN.md (getdesign.md/elevenlabs/design-md),
+ * mapped onto the existing token names so components keep their class names.
+ * The ink pill (#292524) is the only interactive accent; legacy accent names
+ * (--lime/--coral/--sky) now carry ink/body/muted values. Full ElevenLabs
+ * token set lives in design-tokens.css (export_tokens, tailwind-v4).
+ * Dark mode inverts the pill to canvas with ink labels, per the design's
+ * surface-dark / on-dark pairing; --primary-soft flips with it so selected
+ * chips keep ink-on-light contrast instead of ink-on-ink.
  */
 :root {
-  --paper: #f5f5f7;
+  --paper: #f5f5f5;
   --surface: #ffffff;
-  --surface-soft: #fafafc;
-  --ink: #1d1d1f;
-  --muted: #6e6e73;
-  --line: #e0e0e0;
-  --primary: #0066cc;
-  --primary-strong: #0071e3;
-  --primary-soft: #eaf2fb;
-  --lime: #0066cc;
-  --coral: #7a7a7a;
-  --sky: #d2d2d7;
-  --success: #0f9d6e;
-  --danger: #e5484d;
+  --surface-soft: #fafafa;
+  --ink: #0c0a09;
+  --muted: #777169;
+  --line: #e7e5e4;
+  --primary: #292524;
+  --primary-strong: #0c0a09;
+  --primary-soft: #f0efed;
+  --on-primary: #ffffff;
+  --lime: #292524;
+  --coral: #4e4e4e;
+  --sky: #777169;
+  --success: #16a34a;
+  --danger: #dc2626;
   --background: var(--paper);
   --foreground: var(--ink);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark {
-  --paper: #252527;
-  --surface: #2a2a2c;
-  --surface-soft: #272729;
-  --ink: #f5f5f7;
-  --muted: #cccccc;
-  --line: #3d3d40;
-  --primary: #0071e3;
-  --primary-strong: #2997ff;
-  --primary-soft: #1f3144;
-  --lime: #0071e3;
-  --coral: #98989d;
-  --sky: #d2d2d7;
-  --success: #34d399;
-  --danger: #ff6b6f;
+  --paper: #0c0a09;
+  --surface: #1c1917;
+  --surface-soft: #292524;
+  --ink: #ffffff;
+  --muted: #a8a29e;
+  --line: #292524;
+  --primary: #f5f5f5;
+  --primary-strong: #e7e5e4;
+  --primary-soft: #292524;
+  --on-primary: #0c0a09;
+  --lime: #f5f5f5;
+  --coral: #a8a29e;
+  --sky: #a8a29e;
+  --success: #16a34a;
+  --danger: #dc2626;
   --background: var(--paper);
   --foreground: var(--ink);
+}
+
+/* Labels on primary fills are written text-white for the light-mode ink pill;
+   in dark mode the pill inverts to canvas, so those labels switch to ink. */
+.dark .bg-primary,
+.dark .bg-lime {
+  color: var(--on-primary);
 }
 
 @theme inline {
@@ -59,14 +71,15 @@
   --color-primary: var(--primary);
   --color-primary-strong: var(--primary-strong);
   --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
   --color-lime: var(--lime);
   --color-coral: var(--coral);
   --color-sky: var(--sky);
   --color-success: var(--success);
   --color-danger: var(--danger);
-  /* SF Pro on Apple platforms (system stack resolves natively), Inter elsewhere. */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), system-ui, sans-serif;
+  /* Inter carries body/UI; EB Garamond 300 stands in for Waldenburg Light. */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-display-serif), "Times New Roman", serif;
   --radius-4xl: 2rem;
 }
 
@@ -90,23 +103,23 @@ html {
 body {
   background: var(--paper);
   color: var(--ink);
-  /* Apple body type: 17px / 1.47 with tight tracking (DESIGN.md body token). */
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif;
-  font-size: 17px;
-  line-height: 1.47;
-  letter-spacing: -0.374px;
+  /* ElevenLabs body type: Inter 16px / 1.5 with +0.16px tracking. */
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0.16px;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary);
 }
 
-/* Apple display type sits at weight 600 (DESIGN.md typography) — keep every
+/* Display sits at weight 300 (DESIGN.md typography) — keep every
    font-display heading there regardless of font-bold utilities. */
 .font-display {
-  font-weight: 600;
+  font-weight: 300;
 }
 
 * {
@@ -118,13 +131,41 @@ body {
   scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
 }
 
-/* Apple surfaces are flat: no dot textures, no colored chrome shadows. */
+/* Surfaces are flat: hairline + soft drop only, no dot textures or colored chrome shadows. */
 .dot-grid {
   background-image: none;
 }
 
 .glow-primary {
   box-shadow: none;
+}
+
+/* Atmospheric gradient orbs — decoration only (DESIGN.md): radial blooms
+   behind hero/CTA copy, never button fills or text colors. */
+.landing-orb {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.orb-mint {
+  background: radial-gradient(circle, var(--color-gradient-mint) 0%, transparent 70%);
+}
+
+.orb-peach {
+  background: radial-gradient(circle, var(--color-gradient-peach) 0%, transparent 70%);
+}
+
+.orb-lavender {
+  background: radial-gradient(circle, var(--color-gradient-lavender) 0%, transparent 70%);
+}
+
+.orb-sky {
+  background: radial-gradient(circle, var(--color-gradient-sky) 0%, transparent 70%);
+}
+
+.orb-rose {
+  background: radial-gradient(circle, var(--color-gradient-rose) 0%, transparent 70%);
 }
 
 @keyframes fade-up {
@@ -213,27 +254,46 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   Landing (marketing) — scoped dark tokens, independent of the app theme.
+   Landing (marketing) — scoped ElevenLabs editorial tokens, independent of
+   the app theme: off-white canvas, ink text, ink pill accents.
    -------------------------------------------------------------------------- */
 
 /*
- * Apple dark-tile surfaces (#252527/#2a2a2c) with the single Action Blue
- * family: on-dark link blue for text, Action Blue for white-text fills,
- * Focus Blue between them. Legacy accent token names are retained.
+ * Legacy token names are retained for existing landing classes. The old
+ * dark-tile mapping flips to the light editorial system: --night is now the
+ * canvas floor, --night-soft the white card surface, --soft-white the ink
+ * text color, and the accent names carry the ink primary family (there is
+ * no saturated accent in this design).
  */
 .landing {
-  --night: #252527;
-  --night-soft: #2a2a2c;
-  --night-line: #3d3d40;
-  --night-muted: #cccccc;
-  --accent-lime: #2997ff;
-  --accent-indigo: #0066cc;
-  --accent-coral: #0071e3;
-  --soft-white: #f5f5f7;
+  --night: #f5f5f5;
+  --night-soft: #ffffff;
+  --night-line: #e7e5e4;
+  --night-muted: #4e4e4e;
+  --accent-lime: #292524;
+  --accent-indigo: #0c0a09;
+  --accent-coral: #292524;
+  --soft-white: #0c0a09;
+  /* Pin the app tokens too: the landing stays on the light editorial system
+     even when the app is in dark mode, so ink/muted/primary utilities used
+     inside landing sections must not flip with html.dark. */
+  --paper: #f5f5f5;
+  --surface: #ffffff;
+  --surface-soft: #fafafa;
+  --ink: #0c0a09;
+  --muted: #777169;
+  --line: #e7e5e4;
+  --primary: #292524;
+  --primary-strong: #0c0a09;
+  --primary-soft: #f0efed;
+  --on-primary: #ffffff;
+  --lime: #292524;
+  --coral: #4e4e4e;
+  --sky: #777169;
   background: var(--night);
   color: var(--soft-white);
-  color-scheme: dark;
-  /* Safety net: decorative glows may bleed, but the page never scrolls sideways. */
+  color-scheme: light;
+  /* Safety net: decorative orbs may bleed, but the page never scrolls sideways. */
   overflow-x: clip;
 }
 

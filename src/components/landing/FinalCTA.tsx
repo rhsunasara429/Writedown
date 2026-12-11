@@ -9,10 +9,15 @@ export default function FinalCTA() {
       aria-labelledby="final-cta-heading"
       className="relative isolate overflow-hidden border-t border-night-line/40 px-4 pb-20 pt-24 sm:px-6 sm:pb-24 sm:pt-28 lg:px-8 lg:pt-32"
     >
-      <Reveal className="mx-auto max-w-3xl text-center">
+      {/* Atmospheric gradient orbs — decoration only (DESIGN.md) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="landing-orb orb-rose -left-24 top-10 h-64 w-64 opacity-45 sm:h-80 sm:w-80" />
+        <div className="landing-orb orb-sky -right-20 bottom-0 h-64 w-64 opacity-45 sm:h-80 sm:w-80" />
+      </div>
+      <Reveal className="relative mx-auto max-w-3xl text-center">
         <h2
           id="final-cta-heading"
-          className="text-balance font-display text-[clamp(2rem,5.5vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-soft-white"
+          className="text-balance font-display text-[clamp(2rem,5.5vw,3.5rem)] font-light leading-[1.08] tracking-tight text-soft-white"
         >
           Build it once. Use it all term.
         </h2>

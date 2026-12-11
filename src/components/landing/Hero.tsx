@@ -26,7 +26,14 @@ export default function Hero() {
       aria-labelledby="hero-heading"
       className="relative isolate overflow-hidden px-4 pb-20 pt-16 sm:px-6 sm:pt-20 lg:px-8 lg:pb-28 lg:pt-24"
     >
-      <div className="mx-auto max-w-7xl">
+      {/* Atmospheric gradient orbs — decoration only (DESIGN.md) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="landing-orb orb-mint -top-32 left-[8%] h-72 w-72 opacity-60 sm:h-96 sm:w-96" />
+        <div className="landing-orb orb-peach -right-24 top-24 h-64 w-64 opacity-50 sm:h-80 sm:w-80" />
+        <div className="landing-orb orb-lavender bottom-0 left-[38%] h-72 w-72 opacity-40 sm:h-96 sm:w-96" />
+        <div className="landing-orb orb-sky -left-20 bottom-24 h-56 w-56 opacity-40 sm:h-72 sm:w-72" />
+      </div>
+      <div className="relative mx-auto max-w-7xl">
         {/* ── Headline ───────────────────────────────────────────────────── */}
         <div className="mx-auto max-w-4xl text-center">
           <p className="inline-flex items-center gap-2 rounded-full border border-night-line/80 bg-night-soft/60 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-accent-lime backdrop-blur sm:text-[11px]">
@@ -39,7 +46,7 @@ export default function Hero() {
 
           <h1
             id="hero-heading"
-            className="mt-7 font-display text-[clamp(2.6rem,9vw,4rem)] font-bold leading-[0.98] tracking-[-0.045em] text-soft-white sm:text-[clamp(3.5rem,7.5vw,5rem)] lg:text-[clamp(4rem,6vw,5.75rem)]"
+            className="mt-7 font-display text-[clamp(2.6rem,9vw,4rem)] font-light leading-[1.05] tracking-[-0.045em] text-soft-white sm:text-[clamp(3.5rem,7.5vw,5rem)] lg:text-[clamp(4rem,6vw,5.75rem)]"
           >
             <span className="block">Your academic work.</span>
             <span className="block text-accent-lime">

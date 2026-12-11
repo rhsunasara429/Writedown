@@ -128,8 +128,8 @@ export default function SiteHeader() {
   const headerBase =
     "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ease-out";
   const headerScrolled = scrolled
-    ? "bg-black/90 backdrop-blur-xl border-b border-night-line/80 shadow-[0_1px_0_0_rgba(255,255,255,0.04)]"
-    : "bg-black/60 backdrop-blur-md border-b border-night-line/40";
+    ? "bg-canvas/90 backdrop-blur-xl border-b border-night-line/80 shadow-[0_4px_16px_rgba(12,10,9,0.04)]"
+    : "bg-canvas/70 backdrop-blur-md border-b border-night-line/40";
 
   return (
     <>
