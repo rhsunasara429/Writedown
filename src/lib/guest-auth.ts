@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { BatchItem } from "drizzle-orm/batch";
-import { and, count, eq, gt, gte, ne, or } from "drizzle-orm";
+import { and, count, eq, gt, gte, ne, or, sql } from "drizzle-orm";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb, type Database } from "@/db";
 import { creditTransactions, sessions, users } from "@/db/schema";
@@ -488,6 +488,8 @@ export interface GuestConversionUser {
   email: string;
   passwordHash: string;
   createdAt: number;
+  lastLoginAt: number | null;
+  loginCount: number;
   credits: number;
   creditsStarterGranted: number;
   isGuest: number;
@@ -522,6 +524,13 @@ export interface GuestConversionIdentity {
 export interface GuestConversionCommitInput {
   userId: string;
   identity?: GuestConversionIdentity;
+  /**
+   * When set, the conversion is the account's first registered login:
+   * stamp `lastLoginAt` and increment `loginCount` in the same batch.
+   * Retries of a completed conversion leave this unset so a retry cannot
+   * double-count a single sign-up.
+   */
+  loginRecordedAt?: number;
   finalBalance: number;
   topUp: GuestConversionTopUp | null;
   newSession: {
@@ -588,6 +597,8 @@ export function createDrizzleGuestConversionStore(
           email: users.email,
           passwordHash: users.passwordHash,
           createdAt: users.createdAt,
+          lastLoginAt: users.lastLoginAt,
+          loginCount: users.loginCount,
           credits: users.credits,
           creditsStarterGranted: users.creditsStarterGranted,
           isGuest: users.isGuest,
@@ -664,6 +675,12 @@ export function createDrizzleGuestConversionStore(
               credits: input.finalBalance,
               creditsStarterGranted: 1,
               guestIpHash: null,
+              ...(input.loginRecordedAt !== undefined
+                ? {
+                    lastLoginAt: input.loginRecordedAt,
+                    loginCount: sql`${users.loginCount} + 1`,
+                  }
+                : {}),
             })
             .where(and(eq(users.id, input.userId), eq(users.isGuest, 1)))
         );
@@ -828,6 +845,9 @@ export async function convertGuestWithStore(
     await store.commitConversion({
       userId: user.id,
       identity,
+      // First conversion opens the first registered session; retries of a
+      // completed conversion (identity undefined) must not recount it.
+      loginRecordedAt: isGuest ? now : undefined,
       finalBalance,
       topUp,
       newSession: {

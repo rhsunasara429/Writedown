@@ -81,6 +81,12 @@ class MemoryGuestConversionStore implements GuestConversionStore {
         isGuest: 0,
         credits: input.finalBalance,
         creditsStarterGranted: 1,
+        lastLoginAt:
+          input.loginRecordedAt ?? user.lastLoginAt,
+        loginCount:
+          input.loginRecordedAt !== undefined
+            ? (user.loginCount ?? 0) + 1
+            : user.loginCount,
       });
     }
 
@@ -105,6 +111,8 @@ async function seedGuest(
     email: options.email ?? `guest-${id}@guests.writedown.local`,
     passwordHash: "guest$password-disabled",
     createdAt: now,
+    lastLoginAt: null,
+    loginCount: 0,
     credits,
     creditsStarterGranted: 1,
     isGuest: 1,
@@ -133,6 +141,8 @@ function seedRegisteredUser(
     email: options.email,
     passwordHash: "registered-hash",
     createdAt: Date.now(),
+    lastLoginAt: null,
+    loginCount: 0,
     credits: options.credits,
     creditsStarterGranted: 1,
     isGuest: 0,
@@ -183,7 +193,9 @@ describe("guest-to-account credit conversion", () => {
         name: "Aarav Sharma",
         email: "aarav@college.edu",
         passwordHash: "registered-hash",
+        loginCount: 1,
       });
+      expect(saved.lastLoginAt).toEqual(expect.any(Number));
 
       const transactions = Array.from(store.topUps.values());
       expect(transactions).toHaveLength(1);
@@ -235,6 +247,8 @@ describe("conversion retries", () => {
     expect(first.topUpAmount).toBe(6_500);
     expect(retry.topUpAmount).toBe(6_500);
     expect(store.users.get(user.id)!.credits).toBe(STARTER_CREDITS);
+    // A retry of the same conversion must not double-count the first login.
+    expect(store.users.get(user.id)!.loginCount).toBe(1);
     expect(store.topUps.size).toBe(1);
     expect(
       Array.from(store.topUps.values()).reduce((sum, tx) => sum + tx.amount, 0)

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
@@ -34,6 +34,17 @@ export async function POST(req: NextRequest) {
   if (!user || user.isGuest === 1 || !(await verifyPassword(password, user.passwordHash))) {
     return jsonError("Email or password is incorrect.", 401);
   }
+
+  // Record successful registered logins for the owner admin view. Failed
+  // attempts returned above and never reach this update.
+  const now = Date.now();
+  await db
+    .update(users)
+    .set({
+      lastLoginAt: now,
+      loginCount: sql`${users.loginCount} + 1`,
+    })
+    .where(and(eq(users.id, user.id), eq(users.isGuest, 0)));
 
   const { token, expiresAt } = await createSession(user.id);
   const res = NextResponse.json({

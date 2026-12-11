@@ -115,6 +115,13 @@ describe("signup route", () => {
       guest: false,
     });
     expect(mocks.convertGuestToAccount).not.toHaveBeenCalled();
+    expect(mocks.insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: body.email,
+        lastLoginAt: expect.any(Number),
+        loginCount: 1,
+      })
+    );
     expect(mocks.grantStarterCredits).toHaveBeenCalledTimes(1);
     expect(mocks.setSessionCookie).toHaveBeenCalledTimes(1);
     expect(mocks.clearGuestSessionCookie).not.toHaveBeenCalled();

@@ -14,6 +14,10 @@ export const users = sqliteTable(
     name: text("name").notNull(),
     passwordHash: text("password_hash").notNull(),
     createdAt: integer("created_at").notNull(),
+    // Registered-account login activity (owner admin view). Guests never
+    // accumulate these: they are stamped on sign-up/conversion and login.
+    lastLoginAt: integer("last_login_at"),
+    loginCount: integer("login_count").notNull().default(0),
     credits: integer("credits").notNull().default(0),
     creditsStarterGranted: integer("credits_starter_granted")
       .notNull()

@@ -4,6 +4,8 @@ import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
   limit: vi.fn(),
+  updateSet: vi.fn(),
+  updateWhere: vi.fn(),
   createSession: vi.fn(),
   setSessionCookie: vi.fn(),
   verifyPassword: vi.fn(),
@@ -64,6 +66,8 @@ function registeredUser() {
     email: body.email,
     passwordHash: "registered-hash",
     createdAt: Date.now(),
+    lastLoginAt: null,
+    loginCount: 3,
     credits: 5_000,
     creditsStarterGranted: 1,
     isGuest: 0,
@@ -73,11 +77,18 @@ function registeredUser() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.updateWhere.mockResolvedValue(undefined);
   mocks.getDb.mockResolvedValue({
     select: vi.fn(() => ({
       from: vi.fn(() => ({
         where: vi.fn(() => ({ limit: mocks.limit })),
       })),
+    })),
+    update: vi.fn(() => ({
+      set: vi.fn((values: unknown) => {
+        mocks.updateSet(values);
+        return { where: mocks.updateWhere };
+      }),
     })),
   });
   mocks.createSession.mockResolvedValue({
@@ -107,6 +118,12 @@ describe("login route", () => {
       "registered-hash"
     );
     expect(mocks.setSessionCookie).toHaveBeenCalledTimes(1);
+    expect(mocks.updateSet).toHaveBeenCalledTimes(1);
+    expect(mocks.updateSet.mock.calls[0][0]).toMatchObject({
+      lastLoginAt: expect.any(Number),
+    });
+    expect(mocks.updateSet.mock.calls[0][0].loginCount).toBeDefined();
+    expect(mocks.updateWhere).toHaveBeenCalledTimes(1);
   });
 
   it("never signs in a guest identity", async () => {
@@ -121,6 +138,7 @@ describe("login route", () => {
     expect(payload.error).toBe("Email or password is incorrect.");
     expect(mocks.createSession).not.toHaveBeenCalled();
     expect(mocks.setSessionCookie).not.toHaveBeenCalled();
+    expect(mocks.updateSet).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown email", async () => {
@@ -130,6 +148,7 @@ describe("login route", () => {
 
     expect(response.status).toBe(401);
     expect(mocks.createSession).not.toHaveBeenCalled();
+    expect(mocks.updateSet).not.toHaveBeenCalled();
   });
 
   it("rejects a wrong password", async () => {
@@ -140,5 +159,6 @@ describe("login route", () => {
 
     expect(response.status).toBe(401);
     expect(mocks.createSession).not.toHaveBeenCalled();
+    expect(mocks.updateSet).not.toHaveBeenCalled();
   });
 });

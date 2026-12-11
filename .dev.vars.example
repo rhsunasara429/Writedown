@@ -16,6 +16,11 @@ USAGE_MEASUREMENT_ENV=local
 # closed when this is missing there. Local development uses a dev-only default.
 GUEST_IP_HMAC_SECRET=replace-with-a-long-random-secret
 
+# Owner-only admin page (/admin/users). Leave unset to keep it disabled for
+# everyone (fail-closed). Set ADMIN_EMAIL to the owner account's email in
+# production (Cloudflare variables) — no one else can open that page.
+ADMIN_EMAIL=owner@example.com
+
 # Guest creation limit per IP (default 5) within the window below (default 24h).
 GUEST_CREATION_LIMIT_PER_IP=5
 GUEST_CREATION_WINDOW_HOURS=24

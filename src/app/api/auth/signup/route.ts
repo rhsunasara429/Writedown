@@ -75,12 +75,16 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const now = Date.now();
   const row = {
     id: crypto.randomUUID(),
     email,
     name,
     passwordHash: await hashPassword(password),
-    createdAt: Date.now(),
+    createdAt: now,
+    // Sign-up also opens the first session, so it counts as the first login.
+    lastLoginAt: now,
+    loginCount: 1,
   };
 
   try {

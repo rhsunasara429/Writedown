@@ -36,6 +36,13 @@
       "when": 1796552733388,
       "tag": "0004_busy_zemo",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796968406050,
+      "tag": "0005_equal_rocket_racer",
+      "breakpoints": true
     }
   ]
 }
